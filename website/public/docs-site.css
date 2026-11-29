@@ -1,4 +1,18 @@
 /* Only the roc-lang.org build loads these shell overrides. */
+
+/* Use the website's code font, so code looks the same on every device. */
+@font-face {
+    font-family: "Source Code Pro";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/source-code-pro/SourceCodePro-Regular.ttf.woff2") format("woff2");
+}
+body.website-docs {
+    --font-mono: "Source Code Pro", SFMono-Regular, Consolas, "Liberation Mono",
+        Menlo, Courier, monospace;
+}
+
 body.website-docs {
     grid-template-rows: auto minmax(0, 1fr);
 }
