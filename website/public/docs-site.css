@@ -86,6 +86,9 @@ section.getting-started h2,
 section.getting-started p { padding-left: 0; padding-right: 0; }
 body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
 
+/* Line langref code blocks up with the text, like the other docs pages. */
+.website-docs .langref-article pre { margin-left: 0; margin-right: 0; }
+
 /* Fallbacks for visitors without JS. */
 .website-docs .menu-toggle-nojs,
 .website-docs .sidebar-close { display: none; }
