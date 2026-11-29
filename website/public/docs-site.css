@@ -158,6 +158,10 @@ body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
    generic code block rules would stick out past it. */
 .website-docs .entry-signature-pre { margin: 0; background: none; }
 
+/* Example code starts just inside the signature box's 4px left border. Its
+   doc text is indented 20px from that box, and the right edges match. */
+.website-docs .entry-doc pre { margin-left: -16px; margin-right: 0; }
+
 /* The website has no rounded corners, so the docs shell has none either. */
 .website-docs *,
 .website-docs *::before,
