@@ -162,25 +162,34 @@ func updateSiteSidebar(sidebar *html.Node) {
 	}
 }
 
-// The sidebar toggle needs JS. Without it, small screens get a link to the
-// sidebar instead, which docs-site.css shows while it is the link's target.
+// The sidebar toggle and search need JS. Without it, small screens get a link
+// to the sidebar instead, which docs-site.css shows while it is the link's
+// target. These fallbacks are plain elements that docs-site.css only shows
+// under (scripting: none): some browsers render <noscript> content as text.
 func addNoScriptSidebarToggle(doc, sidebar *html.Node) {
+	if form := findID(doc, "module-search-form"); form != nil {
+		for c := form.FirstChild; c != nil; {
+			next := c.NextSibling
+			if c.Type == html.ElementNode && c.Data == "noscript" {
+				form.RemoveChild(c)
+			}
+			c = next
+		}
+	}
 	toggle := findElementWithClass(doc, "button", "menu-toggle")
-	if toggle == nil || findID(doc, "sidebar-toggle-nojs") != nil {
+	if toggle == nil || findElementWithClass(doc, "a", "menu-toggle-nojs") != nil {
 		return
 	}
 	var icon bytes.Buffer
 	for c := toggle.FirstChild; c != nil; c = c.NextSibling {
 		html.Render(&icon, c)
 	}
-	// The parser keeps <noscript> content as text, so it is added as text.
-	noScript := func(id, content string) *html.Node {
-		node := &html.Node{Type: html.ElementNode, Data: "noscript", Attr: []html.Attribute{{Key: "id", Val: id}}}
-		node.AppendChild(&html.Node{Type: html.TextNode, Data: content})
-		return node
+	parse := func(context *html.Node, src string) *html.Node {
+		nodes, _ := html.ParseFragment(strings.NewReader(src), context)
+		return nodes[0]
 	}
-	insertAfter(toggle.Parent, noScript("sidebar-toggle-nojs", `<style>button.menu-toggle{display:none}</style><a class="menu-toggle" href="#sidebar-nav" aria-label="Open sidebar">`+icon.String()+`</a>`), toggle)
-	sidebar.InsertBefore(noScript("sidebar-close-nojs", `<a class="sidebar-close" href="#module-search-form">Close</a>`), sidebar.FirstChild)
+	insertAfter(toggle.Parent, parse(toggle.Parent, `<a class="menu-toggle menu-toggle-nojs" href="#sidebar-nav" aria-label="Open sidebar">`+icon.String()+`</a>`), toggle)
+	sidebar.InsertBefore(parse(sidebar, `<a class="sidebar-close" href="#module-search-form">Close</a>`), sidebar.FirstChild)
 }
 
 func applyGettingStarted(doc *html.Node) {

@@ -89,6 +89,10 @@ async function load() {
   }
 }
 
+// Compiling and running block the main thread, so let status text paint first.
+const nextPaint = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
 async function recover() {
   try {
     const instance = await WebAssembly.instantiate(mod, imports());
@@ -1519,21 +1523,27 @@ function setup(div) {
   outputArea.setAttribute("role", "status"); // announce results when they arrive
 
   runButton.addEventListener("click", async () => {
+    runButton.disabled = true;
+
     // ---- 1. lazy-load compiler on first click ----
-    if (!inst) {
+    const firstRun = !inst;
+    if (firstRun) {
       outputArea.textContent = "Loading compiler\u2026";
       try {
+        await nextPaint();
         await load();
       } catch (err) {
         outputArea.textContent = "Could not load the Roc compiler: " + err;
+        runButton.disabled = false;
         return;
       }
     }
 
     // ---- 2. prepare ----
-    outputArea.textContent = "Running\u2026";
+    // The first run is much slower than later ones while the wasm warms up.
+    if (!firstRun) outputArea.textContent = "Running\u2026";
     outputArea.classList.add("running");
-    runButton.disabled = true;
+    await nextPaint();
 
     const captured = { out: "", err: "" };
     capture = captured;

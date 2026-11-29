@@ -86,9 +86,13 @@ section.getting-started h2,
 section.getting-started p { padding-left: 0; padding-right: 0; }
 body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
 
-/* Without JS a <noscript> is a box of its own, which would join these layouts. */
-.website-docs noscript { display: contents; }
+/* Fallbacks for visitors without JS. */
+.website-docs .menu-toggle-nojs,
 .website-docs .sidebar-close { display: none; }
+@media (scripting: none) {
+    .website-docs #module-search { display: none; }
+    .website-docs #module-search-nojs { display: block; }
+}
 
 /* Line the home branding up with the desktop sidebar labels. */
 @media (min-width: 769px) {
@@ -117,7 +121,6 @@ body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
     /* Without JS the menu button is a link to the sidebar. */
     .website-docs #sidebar-nav:target { left: 0; }
     .website-docs .sidebar-close {
-        display: block;
         position: absolute;
         top: 0;
         right: 12px; /* clear of the scrollbar */
@@ -127,6 +130,12 @@ body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
     /* The docs bleed code blocks 24px into an 18px page gutter, which would
        make the page scroll sideways. */
     .website-docs main pre { margin-right: -18px; }
+}
+
+@media (scripting: none) and (max-width: 768px) {
+    .website-docs button.menu-toggle { display: none; }
+    .website-docs .menu-toggle-nojs,
+    .website-docs .sidebar-close { display: block; }
 }
 
 /* Long qualified type names must not widen the page beyond their code block. */
