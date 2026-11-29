@@ -148,6 +148,10 @@ body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
     overflow-wrap: anywhere;
 }
 
+/* The signature box already has the code background; a second one from the
+   generic code block rules would stick out past it. */
+.website-docs .entry-signature-pre { margin: 0; background: none; }
+
 /* The website has no rounded corners, so the docs shell has none either. */
 .website-docs *,
 .website-docs *::before,
