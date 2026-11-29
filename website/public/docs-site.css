@@ -114,11 +114,17 @@ body.website-docs.docs-index footer { padding-left: 8px; padding-right: 8px; }
 }
 
 @media (max-width: 768px) {
-    /* The search form is in main's flow now, so it already shares its inset. */
-    .website-docs #module-search-form { padding-left: 0; padding-right: 0; }
+    /* The search form is in main's flow, so it shares main's inset. Its sticky
+       background still spans the screen. */
+    .website-docs #module-search-form {
+        margin-left: -18px;
+        margin-right: -18px;
+        padding-left: 18px;
+        padding-right: 18px;
+    }
     .website-docs main:has(.getting-started) #module-search-form {
-        padding-left: 8px;
-        padding-right: 8px;
+        padding-left: 26px;
+        padding-right: 26px;
     }
     .website-docs .menu-toggle { margin-right: 0; }
     /* Without JS the menu button is a link to the sidebar. */
