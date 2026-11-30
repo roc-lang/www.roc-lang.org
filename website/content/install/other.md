@@ -1,4 +1,6 @@
-# Other Systems
+# Install Roc on other systems
+
+[Install on other OS](/install?all)
 
 Note: if your system is in this "other" category, that means we did not test Roc on your system. The steps below may still work if zig works on your system.
 
@@ -17,4 +19,4 @@ Note: if your system is in this "other" category, that means we did not test Roc
 - [Tutorial](/tutorial/)
 - [Examples](https://www.roc-lang.org/examples)
 - [Frequently Asked Questions](https://www.roc-lang.org/faq)
-- [Roc Exercism Track](https://exercism.org/tracks/roc)
+- [Practice Roc on Exercism](https://exercism.org/tracks/roc)

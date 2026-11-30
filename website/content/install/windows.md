@@ -1,4 +1,6 @@
-# Windows
+# Install Roc on Windows
+
+[Install on other OS](/install?all)
 
 ## How to install Roc
 
@@ -31,4 +33,4 @@
 - [Tutorial](/tutorial/)
 - [Examples](https://www.roc-lang.org/examples)
 - [Frequently Asked Questions](https://www.roc-lang.org/faq)
-- [Roc Exercism Track](https://exercism.org/tracks/roc)
+- [Practice Roc on Exercism](https://exercism.org/tracks/roc)

@@ -33,7 +33,7 @@ If you get stuck, friendly people will be happy to help if you open a topic in [
 
 ## Installation {#installation}
 
-Before you start, please follow the [installation instructions](/install/) for your operating system. This tutorial targets Roc 0.1.0.
+Before you start, please follow the [installation instructions](/install/). This tutorial targets Roc 0.1.0.
 
 ## REPL {#the-repl}
 
