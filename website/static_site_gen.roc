@@ -149,6 +149,8 @@ view_head = |page_path_str| {
 			Html.link([rel("icon"), href("/favicon.svg")]),
 			Html.link([rel("stylesheet"), href("/site.css")]),
 			Html.link([rel("stylesheet"), href("/site-header.css")]),
+			# Blocking and after the stylesheets, so the chosen theme applies before the first paint.
+			Html.script([src("/theme.js")], []),
 			# Safari ignores rel="icon" and only respects rel="mask-icon". It renders the
 			# SVG with fill="#000" unless this hardcoded color attribute overrides it.
 			Html.link([rel("mask-icon"), href("/favicon.svg"), color("#7d59dd")]),
@@ -238,11 +240,26 @@ view_navbar = |page_path_str| {
 							nav_link("/donate", "Donate", page_path_str == "/donate.html"),
 						],
 					),
+					theme_toggle,
 				],
 			),
 		],
 	)
 }
+
+# Wired up by theme.js. CSS shows the icon for the theme a click switches to.
+theme_toggle : Html.Node
+theme_toggle = Html.element("button")(
+	[id("theme-toggle"), Html.attribute("type")("button"), aria_label("Toggle light/dark theme")],
+	[
+		Html.raw(
+			"<svg class=\"icon-moon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z\"/></svg>",
+		),
+		Html.raw(
+			"<svg class=\"icon-sun\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><path d=\"M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1\"/></svg>",
+		),
+	],
+)
 
 # Marks the link to the section the current page belongs to.
 nav_link : Str, Str, Bool -> Html.Node

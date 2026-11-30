@@ -354,7 +354,8 @@
   }
 
   function applyTheme() {
-    T = darkQuery.matches ? THEMES.dark : THEMES.light;
+    const theme = document.documentElement.dataset.theme;
+    T = (theme ? theme === 'dark' : darkQuery.matches) ? THEMES.dark : THEMES.light;
     background = getComputedStyle(document.documentElement)
       .getPropertyValue('--body-bg-color').trim() || background;
   }
@@ -404,7 +405,8 @@
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(render);
     });
-    darkQuery.addEventListener('change', () => {
+    // theme.js fires this for both toggle clicks and system changes.
+    document.addEventListener('roc-themechange', () => {
       applyTheme();
       draw();
     });
