@@ -27,18 +27,18 @@ fi
 
 mkdir -p .cache
 
-# Prints the one Roc nightly an example pins in its app header(s).
+# Prints the one Roc version (a nightly or a release) an example pins in its app header(s).
 example_roc_version() {
     local versions
-    versions="$(grep -rhoE --include='*.roc' 'roc: "nightly-[^"]+"' "$1" | sed -E 's/^roc: "(.*)"$/\1/' | sort -u || true)"
+    versions="$(grep -rhoE --include='*.roc' 'roc: "[^"]+"' "$1" | sed -E 's/^roc: "(.*)"$/\1/' | sort -u || true)"
     if [[ -z "$versions" || "$versions" == *$'\n'* ]]; then
-        echo "$1 must pin exactly one Roc nightly, found: ${versions:-none}" >&2
+        echo "$1 must pin exactly one Roc version, found: ${versions:-none}" >&2
         return 1
     fi
     echo "$versions"
 }
 
-# Prints the roc binary of a nightly: the website's own, or one downloaded into .cache/<tag>/.
+# Prints the roc binary of a version: the website's own, or one downloaded into .cache/<tag>/.
 roc_for_version() {
     local tag="$1"
     if [[ "$tag" == "$website_roc_version" ]]; then
@@ -46,8 +46,7 @@ roc_for_version() {
         return
     fi
 
-    local suffix arch
-    suffix="${tag#nightly-}"
+    local arch url
     case "$(uname -s)-$(uname -m)" in
         Linux-x86_64) arch="linux_x86_64" ;;
         Linux-aarch64 | Linux-arm64) arch="linux_arm64" ;;
@@ -55,12 +54,20 @@ roc_for_version() {
         Darwin-x86_64) arch="macos_x86_64" ;;
         *) echo "unsupported platform: $(uname -sm)" >&2; return 1 ;;
     esac
+    if [[ "$tag" =~ ^nightly-([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]+)$ ]]; then
+        url="https://github.com/roc-lang/nightlies/releases/download/${tag}/roc_nightly-${arch}-${BASH_REMATCH[1]}.tar.gz"
+    elif [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]]; then
+        url="https://github.com/roc-lang/roc/releases/download/${tag}/roc-${arch}-${tag}.tar.gz"
+    else
+        echo "Expected a Roc nightly like nightly-2026-11-15-f25da45 or a release like 0.1.0, got: $tag" >&2
+        return 1
+    fi
 
     local dir=".cache/$tag"
     if [[ ! -x "$dir/roc" ]]; then
         local tmp
         tmp="$(mktemp -d .cache/.tmp.XXXXXX)"
-        curl -fsSL --retry 5 "https://github.com/roc-lang/nightlies/releases/download/${tag}/roc_nightly-${arch}-${suffix}.tar.gz" |
+        curl -fsSL --retry 5 "$url" |
             tar -xz -C "$tmp" --strip-components=1
         rm -rf "$dir"
         mv "$tmp" "$dir"
