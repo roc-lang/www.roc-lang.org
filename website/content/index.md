@@ -20,7 +20,6 @@
 <section class="home-goals-container" aria-label="Roc's Design: Fast, Friendly, Functional">
     <div role="presentation" class="home-goals-column">
         <a href="/fast" class="home-goals-content">
-            <svg class="home-goals-bg-art" aria-hidden="true" focusable="false" viewBox="-4.5 -4.5 51 59" xmlns="http://www.w3.org/2000/svg"><path d="M0 0L22 25L0 50M20 0L42 25L20 50"/></svg>
             <h2 class="home-goals-title">Fast</h2>
             <p class="home-goals-description">Roc code is designed to build fast and <span class="nowrap">run fast</span>. It compiles to machine code or WebAssembly.</p>
             <p class="home-goals-learn-more">What does <i>fast</i> mean here?</p>
@@ -28,7 +27,6 @@
     </div>
     <div role="presentation" class="home-goals-column">
         <a href="/friendly" class="home-goals-content">
-            <svg class="home-goals-bg-art" aria-hidden="true" focusable="false" viewBox="-4.5 -4.5 57.28 50.21" xmlns="http://www.w3.org/2000/svg"><polygon points="24.14,41.21 0,17.07 0,7.07 7.07,0 17.07,0 24.14,7.07 31.21,0 41.21,0 48.28,7.07 48.28,17.07"/></svg>
             <h2 class="home-goals-title">Friendly</h2>
             <p class="home-goals-description">Roc's syntax, semantics, and included toolset all prioritize user-friendliness.</p>
             <p class="home-goals-learn-more">What does <i>friendly</i> mean here?</p>
@@ -36,7 +34,6 @@
     </div>
     <div role="presentation" class="home-goals-column">
         <a href="/functional" class="home-goals-content">
-            <svg class="home-goals-bg-art" aria-hidden="true" focusable="false" viewBox="-4.5 -4.5 54 59" xmlns="http://www.w3.org/2000/svg"><path d="M0 0H7L45 50M23.7 22L2.4 50"/></svg>
             <h2 class="home-goals-title">Functional</h2>
             <p class="home-goals-description">
              Roc has a small number of simple language primitives. It's a single-paradigm <span class="nowrap">functional language.</span></p>

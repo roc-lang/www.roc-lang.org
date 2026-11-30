@@ -1060,39 +1060,6 @@ footer {
     box-shadow: var(--box-glow);
     color: var(--text-color);
     text-decoration: none;
-    /* For a background drawing, which sits above the card's own background. */
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-}
-
-/* A large, faint line drawing centred behind a card's text. */
-.home-goals-bg-art {
-    position: absolute;
-    z-index: -1;
-    top: 50%;
-    left: 50%;
-    /* Sized by the card's height, so it fits wide, short cards too. The width
-       follows from the viewBox. */
-    height: 85%;
-    width: auto;
-    transform: translate(-50%, -50%);
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 8px;
-    stroke-linejoin: miter;
-    opacity: 0.05;
-    pointer-events: none;
-}
-
-@media (prefers-color-scheme: dark) {
-    .home-goals-bg-art {
-        opacity: 0.08;
-    }
-}
-
-.home-goals-bg-art * {
-    vector-effect: non-scaling-stroke;
 }
 
 .home-goals-content:hover {
