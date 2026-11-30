@@ -1,5 +1,6 @@
-// Decorative triangle-lattice background. It follows the system color scheme
-// and is purely visual: without JavaScript the page keeps its plain background.
+// Decorative background: a soft glow on every page, plus a triangle lattice
+// on the homepage. It follows the color scheme and is purely visual: without
+// JavaScript the page keeps its plain background.
 (() => {
   'use strict';
 
@@ -13,7 +14,9 @@
     nestedChance: 0.3,     // share of those smaller ones that are split again
     subdivideDepth: 1,     // how many times a triangle can be split
     subdivideWeight: 0.15, // opacity of the subdivision lines
-    fadeSides: 0.3         // share of triangle sides that fade to nothing at one end
+    fadeSides: 0.3,        // share of triangle sides that fade to nothing at one end
+    fadeOutAt: 'sponsors', // id of the element where the lattice has fully faded out
+    fadeOutLength: 240     // length of that fade (CSS px)
   };
 
   // Colours are "r, g, b" strings; glow and vignette entries are [rgb, alpha].
@@ -254,6 +257,7 @@
 
   function draw() {
     drawBackdrop();
+    if (!ctx) return;
     ctx.globalCompositeOperation = 'source-over';
     ctx.clearRect(0, 0, W, H);
 
@@ -363,14 +367,14 @@
   // The canvases are as tall as the largest viewport (see site.css), so mobile
   // browsers showing or hiding their toolbars don't trigger a repaint.
   function render() {
-    const rect = canvas.getBoundingClientRect();
+    const rect = backdrop.getBoundingClientRect();
     const width = Math.round(rect.width), height = Math.round(rect.height);
     if (width === W && height === H) return;
     W = width;
     H = height;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    for (const [c, cx] of [[backdrop, bctx], [canvas, ctx]]) {
+    for (const [c, cx] of canvas ? [[backdrop, bctx], [canvas, ctx]] : [[backdrop, bctx]]) {
       c.width = Math.round(W * dpr);
       c.height = Math.round(H * dpr);
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -386,16 +390,19 @@
 
   function init() {
     backdrop = document.createElement('canvas');
-    canvas = document.createElement('canvas');
     backdrop.id = 'bg-backdrop';
-    canvas.id = 'bg-pattern';
-    for (const c of [backdrop, canvas]) {
+    // The triangle lattice is drawn on the homepage only.
+    if (document.getElementById('homepage-main')) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'bg-pattern';
+    }
+    for (const c of canvas ? [backdrop, canvas] : [backdrop]) {
       c.setAttribute('aria-hidden', 'true');
       document.body.prepend(c);
     }
     bctx = backdrop.getContext('2d');
-    ctx = canvas.getContext('2d');
-    if (!bctx || !ctx) return;
+    ctx = canvas && canvas.getContext('2d');
+    if (!bctx || (canvas && !ctx)) return;
 
     applyTheme();
     render();
@@ -405,6 +412,27 @@
       cancelAnimationFrame(pending);
       pending = requestAnimationFrame(render);
     });
+    // Fade the lattice out above the fadeOutAt element, so the text below is
+    // on a plain background. The canvas is fixed, so the mask follows scrolling.
+    const fadeEnd = canvas && document.getElementById(CONFIG.fadeOutAt);
+    if (fadeEnd) {
+      let fadePending = 0;
+      const updateFade = () => {
+        fadePending = 0;
+        const end = Math.round(fadeEnd.getBoundingClientRect().top - 32);
+        const mask = 'linear-gradient(to bottom, #000 ' + (end - CONFIG.fadeOutLength) +
+          'px, transparent ' + end + 'px)';
+        canvas.style.maskImage = mask;
+        canvas.style.webkitMaskImage = mask;
+      };
+      const queueFade = () => {
+        if (!fadePending) fadePending = requestAnimationFrame(updateFade);
+      };
+      updateFade();
+      window.addEventListener('scroll', queueFade, { passive: true });
+      window.addEventListener('resize', queueFade);
+    }
+
     // theme.js fires this for both toggle clicks and system changes.
     document.addEventListener('roc-themechange', () => {
       applyTheme();
