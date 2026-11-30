@@ -9,6 +9,14 @@
 </div>
 </div>
 
+<section class="home-release" aria-label="Roc 0.1.0 release">
+<p class="home-release-text"><span class="home-release-badge">New</span>Roc 0.1.0 is out!</p>
+<div class="home-release-actions">
+<a class="home-release-btn" href="https://rtfeldman.com/roc-0.1.0">Read announcement →</a>
+<a class="home-release-btn home-release-btn-secondary" href="/install">Install</a>
+</div>
+</section>
+
 <section class="home-goals-container" aria-label="Roc's Design: Fast, Friendly, Functional">
     <div role="presentation" class="home-goals-column">
         <a href="/fast" class="home-goals-content">

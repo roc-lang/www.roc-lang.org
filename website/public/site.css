@@ -851,7 +851,112 @@ footer {
 }
 
 #homepage-intro-outer {
-    padding: var(--space-9) 0;
+    padding: var(--space-8) 0 var(--space-6);
+}
+
+.home-release {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--text-width);
+    margin: 0 auto var(--space-8);
+    padding: var(--space-4) var(--space-5);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+    border: var(--border-width) solid var(--accent-border);
+    border-left: var(--rule-width) solid var(--accent);
+    background: var(--card-bg);
+    box-shadow: var(--box-glow);
+}
+
+.home-release-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    color: var(--heading-color);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.home-release-badge {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-width) solid var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--link-color);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
+}
+
+.home-release-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.home-release-btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-4);
+    border: 2px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--font-size-small);
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.home-release-btn:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+}
+
+.home-release-btn-secondary {
+    border-color: var(--accent);
+    background: transparent;
+    color: var(--link-color);
+}
+
+.home-release-btn-secondary:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+    .home-release {
+        border-color: #6a4fc0;
+        border-left-color: var(--accent);
+        box-shadow: 0 0 20px rgb(156 124 234 / 0.22), inset 0 0 24px rgb(156 124 234 / 0.06);
+    }
+
+    .home-release-btn {
+        --accent: #7c38f5;
+        --accent-hover: #6325db;
+    }
+
+    .home-release-btn-secondary {
+        --accent: #9c7cea;
+        --accent-hover: #b79df7;
+        background: transparent;
+        color: var(--link-color);
+    }
+
+    .home-release-btn-secondary:hover {
+        background: color-mix(in srgb, var(--accent) 16%, transparent);
+    }
 }
 
 /* Logo and title, centered as one block. */
@@ -1130,7 +1235,12 @@ footer {
 
     /* Half the desktop spacing, so the cards start on the first screen. */
     #homepage-intro-outer {
-        padding: var(--space-8) 0;
+        padding: var(--space-7) 0 var(--space-5);
+    }
+
+    .home-release {
+        margin-bottom: var(--space-6);
+        padding: var(--space-4);
     }
 
     .home-editor-intro,
@@ -1383,6 +1493,7 @@ body ::-webkit-scrollbar {
 @media (prefers-reduced-motion: no-preference) {
     a,
     .btn-small,
+    .home-release-btn,
     .roc-interactive button.roc-run,
     .home-goals-content,
     .copy-button {
