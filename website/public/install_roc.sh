@@ -6,14 +6,14 @@
 set -eu
 
 # ---- Configuration ----
-VERSION="0.1.0_RC1"
+VERSION="0.1.0"
 BASE_URL="https://github.com/roc-lang/roc/releases/download/${VERSION}"
 
 # Known SHA256 checksums for file verification
-SHA_LINUX_ARM64="b3e0a9dbc922f3802702a55a1869ad2c2e4f4dc935d8a9d1b26c3612668dff43"
-SHA_LINUX_X86_64="043c426ea85dcdbd427951eaed246f0c10c171d988f2598782233a6dae43379d"
-SHA_MACOS_ARM64="e8228040c701e130254c72539a1d0f1b150d78c00058747edb0edae51ba5dbc8"
-SHA_MACOS_X86_64="ea9b38b5e4708cbe42c92077e816f5241299da1aa3f4c46e8cb933b1aa2af858"
+SHA_LINUX_ARM64="635c38a0128fdc77cfe4f225ecd2e213e24f04fe65e3ccbafea5ca20e041d01f"
+SHA_LINUX_X86_64="40f3e43f762dbf18597201739a6f645badcd05edbf9ea353805c5453a9336cfd"
+SHA_MACOS_ARM64="6143ed7eb2b5bebaefa6c4b48f97dede0e97644d4fde076b6258076cbecfc504"
+SHA_MACOS_X86_64="12ac24a0eea147134d74b060746388e7f1981db996c2fbeb47c21f2fafd9ca45"
 
 # ---- Detect your operating system and CPU type ----
 OS="$(uname -s)"

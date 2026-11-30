@@ -1618,7 +1618,7 @@ function setup(div) {
 function setupCopyButtons() {
   if (!navigator.clipboard?.writeText) return;
 
-  document.querySelectorAll("#example-main pre > samp").forEach((snippet) => {
+  document.querySelectorAll("#example-main pre > samp, #install-guide pre > samp").forEach((snippet) => {
     // The "Output" sections are terminal transcripts, so their shell prompts and
     // program output would never be pasteable. Only offer to copy source code.
     if (snippet.textContent.trimStart().startsWith("$ ")) return;

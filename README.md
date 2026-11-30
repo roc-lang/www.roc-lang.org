@@ -5,9 +5,9 @@ Contains everything needed to build [www.roc-lang.org](https://www.roc-lang.org/
 The build uses the new Zig-based Roc compiler pinned in `website/build_website.roc`
 and the basic-ssg platform. It also downloads the `roc-lang/examples` commit
 configured in `website/examples.json`. Each example with validation actions pins
-its own Roc nightly in its `app` header (`roc: "nightly-..."`) and is validated with that
-version; the website's compiler is used when the pins match, otherwise the
-pinned nightly is downloaded.
+its own Roc version in its `app` header (a release like `roc: "0.1.0"` or a nightly
+like `roc: "nightly-..."`) and is validated with that version; the website's compiler
+is used when the pins match, otherwise the pinned version is downloaded.
 
 The build requires Node.js 24 (see `.node-version`), `bash`, `curl`, `python3`,
 `tar`, `unzip`, and standard Unix file tools.
@@ -83,7 +83,7 @@ python3 -m unittest discover -s ci_scripts -p 'test_examples.py'
 ```
 
 To update the dependency, select a commit already on `roc-lang/examples/main`,
-update the `revision` and examples in `website/examples.json`, and rebuild. Each example’s page shows the Roc nightly used to validate it.
+update the `revision` and examples in `website/examples.json`, and rebuild. Each example’s page shows the Roc version used to validate it.
 
 Preview the result with:
 
@@ -114,11 +114,20 @@ Run the post-processor tests with Go installed:
 go -C website/tools/docs-runtime-highlights test ./...
 ```
 
+## Stable installer releases
+
+The **Update stable installers** workflow checks `roc-lang/roc` hourly. Use **Run workflow**
+to check immediately after publishing a release. It opens or refreshes one PR with both
+installer version pins and the SHA-256 digests for all five supported archives. CI runs
+the installers on Linux, macOS, and Windows. Merging the PR promotes the release on the
+next website build. Release candidates remain available under **Other releases** unless
+they already have a version button.
+
 ## Browser compiler updates
 
 `website/compiler-wasm.json` pins the homepage's browser compiler and checksum.
-The daily update PR advances it alongside the native compiler once the nightly
-includes `echo.wasm.zst`. Builds verify and optimize the download; CI tests the
+The manually triggered nightly updater targets the nightly pinned by the examples
+and checks for `echo.wasm.zst`. Builds verify and optimize the download; CI tests the
 resulting Wasm. Until that artifact is published, `release: null` keeps using the
 checked-in compiler with checksum verification.
 
@@ -158,8 +167,8 @@ derived from the build any more.
 
 ## Website tutorial
 
-The single-page tutorial is `website/content/tutorial/index.md`, imported from
-`roc-lang/roc/docs/mini-tutorial-new-compiler.md`. The source and import date are
+The single-page tutorial is `website/content/tutorial/index.md`, updated from
+the supplied Roc 0.1.0 tutorial draft. Its provenance and update date are
 recorded in its opening comment. When refreshing it, preserve the prose and code,
 use `roc` fences instead of GitHub's `ruby` fallback, retain heading anchors and
 the contents list, and make links to this website relative.

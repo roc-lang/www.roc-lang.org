@@ -46,7 +46,7 @@ jobs:
       - name: Test browser compiler download and update logic
         run: |
           node --test ci_scripts/prepare_compiler_wasm.test.mjs
-          python3 -m unittest discover -s ci_scripts -p 'test_update_roc_release.py'
+          python3 -m unittest discover -s ci_scripts -p 'test_update_*.py'
 
       - name: Test examples manifest and category index
         run: python3 -m unittest discover -s ci_scripts -p 'test_examples.py'

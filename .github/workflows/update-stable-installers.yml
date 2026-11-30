@@ -1,0 +1,58 @@
+name: Update stable installers
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+
+concurrency: update-stable-installers
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Check for a stable release
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 ci_scripts/update_stable_installers.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Open or refresh the installer update
+        id: pr
+        if: steps.release.outputs.version != ''
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: update-stable-installers
+          title: Install Roc ${{ steps.release.outputs.version }} by default
+          commit-message: Pin the Roc installers to ${{ steps.release.outputs.version }}
+          body: |
+            Update both installer pins and all five SHA-256 checksums to match the
+            [published Roc release](https://github.com/roc-lang/roc/releases/tag/${{ steps.release.outputs.version }}).
+            The install page picks up the new default when the website is rebuilt.
+          add-paths: |
+            website/public/install_roc.sh
+            website/public/install_roc.ps1
+
+      # Token-created PRs need an explicit CI dispatch. Also retry a missed dispatch
+      # on the next run without restarting CI for an unchanged pull request.
+      - name: Test the proposed installers
+        if: steps.pr.outputs.pull-request-number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: |
+          runs=$(gh run list --workflow CI.yml --branch update-stable-installers --event workflow_dispatch --commit "$HEAD_SHA" --json databaseId --jq length)
+          if [ "$runs" = 0 ]; then
+            gh workflow run CI.yml --ref update-stable-installers
+          fi

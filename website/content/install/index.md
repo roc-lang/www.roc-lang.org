@@ -32,4 +32,3 @@
 <a class="btn-small" href="/install/windows">Windows</a>
 <a class="btn-small" href="/install/other">Other</a>
 </div>
-

@@ -4,12 +4,12 @@
 $ErrorActionPreference = "Stop"
 
 # ---- Configuration ----
-$Version = "0.1.0_RC1"
+$Version = "0.1.0"
 $BaseUrl = "https://github.com/roc-lang/roc/releases/download/$Version"
 
 # Known SHA256 checksum for Windows
 # There is no Windows arm64 build in this release.
-$Sha_Windows_x86_64 = "3a91205c33c1df1174808f39b64b2ca919d00147e2828710469f40ce7c206719"
+$Sha_Windows_x86_64 = "32ec57fc3a22303877043b6e0a8a45d10700624abb8ff3ddee180cb176d259ae"
 
 # ---- Detect architecture ----
 $arch = $env:PROCESSOR_ARCHITECTURE
