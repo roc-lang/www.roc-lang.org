@@ -114,11 +114,20 @@ Run the post-processor tests with Go installed:
 go -C website/tools/docs-runtime-highlights test ./...
 ```
 
+## Stable installer releases
+
+The **Update stable installers** workflow checks `roc-lang/roc` hourly. Use **Run workflow**
+to check immediately after publishing a release. It opens or refreshes one PR with both
+installer version pins and the SHA-256 digests for all five supported archives. CI runs
+the installers on Linux, macOS, and Windows. Merging the PR promotes the release on the
+next website build. Release candidates remain available under **Other releases** unless
+they already have a version button.
+
 ## Browser compiler updates
 
 `website/compiler-wasm.json` pins the homepage's browser compiler and checksum.
-The daily update PR advances it alongside the native compiler once the nightly
-includes `echo.wasm.zst`. Builds verify and optimize the download; CI tests the
+The manually triggered nightly updater targets the nightly pinned by the examples
+and checks for `echo.wasm.zst`. Builds verify and optimize the download; CI tests the
 resulting Wasm. Until that artifact is published, `release: null` keeps using the
 checked-in compiler with checksum verification.
 
