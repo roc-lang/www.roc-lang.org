@@ -1799,6 +1799,19 @@ code .dim,
 }
 
 /* The install guide uses the site's dark palette, including native form controls. */
+main:has(#install-guide) > h1 {
+    font-size: 2rem;
+}
+
+/* Never paint the unfiltered guide while its script is loading. */
+html:not(.no-js) #install-guide:not(.ready) {
+    visibility: hidden;
+}
+
+.no-js #install-guide {
+    display: none;
+}
+
 html:has(#install-guide) {
     color-scheme: dark;
     --body-bg-color: #151517;
@@ -1847,6 +1860,9 @@ html:has(#install-guide) #top-bar {
 #other-releases {
     position: relative;
     display: inline-block;
+    box-sizing: border-box;
+    height: calc(1.9rem + 2px);
+    vertical-align: middle;
     border: 1px solid var(--gray);
     padding: 0.2rem 0.55rem;
     margin-block: 0.1rem;
