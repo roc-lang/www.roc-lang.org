@@ -16,28 +16,30 @@ main! = |args|
 			output_dir = Path.from_os_str(output_dir_arg)
 			pages = SSG.markdown_pages!(input_dir)?
 
-			process_all!(pages, output_dir)
+			process_all!(pages, input_dir, output_dir)
 		}
 
 		_ => Err(Exit(1))
 	}
 
-process_all! : List(SSG.Page), Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
-process_all! = |pages, output_dir|
+process_all! : List(SSG.Page), Path.Path, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
+process_all! = |pages, input_dir, output_dir|
 	match pages {
 		[] => Ok({})
 		[page, .. as rest] => {
-			process_page!(page, output_dir)?
-			process_all!(rest, output_dir)
+			process_page!(page, input_dir, output_dir)?
+			process_all!(rest, input_dir, output_dir)
 		}
 	}
 
-process_page! : SSG.Page, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
-process_page! = |page, output_dir| {
+process_page! : SSG.Page, Path.Path, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
+process_page! = |page, input_dir, output_dir| {
 	in_html = SSG.parse_markdown!(page.source_path)?
 	content =
 		if page.url == "/install/index.html" {
+			guides = install_guides!(["macos", "linux", "windows", "other"], input_dir)?
 			in_html.replace_each("INSTALLER_RELEASE", installer_release)
+				.replace_each("<!-- INSTALL_NO_JS -->", "<noscript>${guides}</noscript>")
 		} else {
 			in_html
 		}
@@ -45,6 +47,23 @@ process_page! = |page, output_dir| {
 
 	SSG.write_file!({ output_dir, output_path: page.output_path, content: out_html })
 }
+
+# Keep the existing OS guides as the no-JavaScript version of the install page.
+install_guides! : List(Str), Path.Path => Try(Str, [ParseError(Str)])
+install_guides! = |systems, input_dir|
+	match systems {
+		[] => Ok("")
+		[os, .. as rest] => {
+			html = SSG.parse_markdown!(Path.join(input_dir, "install/${os}.md"))?
+			# The combined page already has shared next steps below these guides.
+			guide = html.split_first("<h2>Next Steps</h2>").map_ok(|part| part.before) ?? html
+			content = guide
+				.replace_each("<h2", "<h3").replace_each("</h2>", "</h3>")
+				.replace_each("<h1", "<h2").replace_each("</h1>", "</h2>")
+			tail = install_guides!(rest, input_dir)?
+			Ok("<section id=\"${os}\">${content}</section>${tail}")
+		}
+	}
 
 installer_release : Str
 installer_release =
@@ -75,6 +94,10 @@ page_data = Dict.empty()
 	.insert("/repl/index.html", { title: "REPL | Roc", description: "Try the Roc programming language in an online REPL." })
 	.insert("/examples/index.html", { title: "Examples | Roc", description: "Explore Roc examples by topic, from language basics and error handling to packages, platforms, and complete programs." })
 	.insert("/install/index.html", { title: "Install | Roc", description: "How to install the Roc programming language." })
+	.insert("/install/other.html", { title: "Getting started on other systems | Roc", description: "Roc installation guide for other systems" })
+	.insert("/install/linux.html", { title: "Getting started on Linux | Roc", description: "Roc installation guide for Linux" })
+	.insert("/install/macos.html", { title: "Getting started on macOS | Roc", description: "Roc installation guide for macOS" })
+	.insert("/install/windows.html", { title: "Getting started on Windows | Roc", description: "Roc installation guide for Windows" })
 	.insert("/install/getting_started.html", { title: "Getting started | Roc", description: "How to get started with Roc" })
 	.insert("/installnew/index.html", { title: "Install | Roc", description: "How to install the Roc programming language." })
 	.insert("/installnew/other.html", { title: "Install on other systems | Roc", description: "Roc installation guide for other systems" })

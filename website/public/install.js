@@ -7,25 +7,6 @@ const nightliesRepo = "https://github.com/roc-lang/nightlies";
 const picker = document.getElementById("other-releases");
 const recentReleases = new Map();
 let selectedTag = installerRelease;
-let brewRelease;
-
-async function loadBrewRelease() {
-  try {
-    const response = await fetch("https://raw.githubusercontent.com/roc-lang/homebrew-roc/main/Formula/roc.rb");
-    if (!response.ok) return;
-    const formula = await response.text();
-    // The tap pins the Roc release in its binary download URLs.
-    const pin = formula.match(/^\s*url "https:\/\/github\.com\/roc-lang\/roc\/releases\/download\/([^/"]+)\//m);
-    if (pin) {
-      brewRelease = pin[1];
-      document.getElementById("brew-version-hint").hidden = true;
-      render();
-    }
-  } catch {
-    // The instructions include a local brew info command when the tap is unreachable.
-  }
-}
-
 async function loadReleaseOptions() {
   let releases;
   try {
@@ -41,7 +22,9 @@ async function loadReleaseOptions() {
     const tag = release.tag_name;
     if (!/^v?\d+\.\d+\.\d+/.test(tag) || /^v?0\.0\.0-/.test(tag)) continue;
     recentReleases.set(tag, release);
-    if (!buttonTags.has(tag)) picker.add(new Option(tag, tag), picker.lastElementChild);
+    if (!buttonTags.has(tag) && !Array.from(picker.options).some(option => option.value === tag)) {
+      picker.add(new Option(tag, tag), picker.lastElementChild);
+    }
   }
   render();
 }
@@ -70,8 +53,8 @@ function unavailable(choice) {
   if (choice === "script" && os.value === "windows" && arch.value === "arm64") {
     return "The Windows install script supports x86_64.";
   }
-  if (choice === "brew" && selectedTag !== (brewRelease || installerRelease)) {
-    return brewRelease ? "Homebrew installs " + brewRelease + "." : "Run brew info roc-lang/roc/roc to check the version in the tap.";
+  if (choice === "brew" && selectedTag !== installerRelease) {
+    return "Choose " + installerRelease + " for Homebrew.";
   }
   if (choice === "nix") {
     if (os.value === "macos" && arch.value === "x86_64") return "The macOS Nix package requires Apple Silicon.";
@@ -159,8 +142,12 @@ for (const radio of method) {
 }
 
 let preferredMethod = "script";
+let architectureChosen = false;
 function render() {
+  document.getElementById("archive-method-label").textContent = os.value === "windows" ? "ZIP" : "Tarball";
+  document.getElementById("archive-heading").textContent = os.value === "windows" ? "Download a ZIP" : "Download a tarball";
   document.getElementById("processor").hidden = os.value === "other";
+  document.querySelector("#processor details").hidden = os.value === "macos";
   for (const block of document.querySelectorAll("[data-os]")) block.hidden = block.dataset.os !== os.value;
   explain();
   for (const radio of method) {
@@ -189,7 +176,13 @@ else if (/Win/i.test(platform)) os.value = "windows";
 else if (/Mac/i.test(platform) && navigator.maxTouchPoints < 2) os.value = "macos";
 else if (/Linux/i.test(platform) && !/Android/i.test(navigator.userAgent)) os.value = "linux";
 
+if (os.value === "macos" && !arch.value) arch.value = "arm64";
+
 form.addEventListener("change", event => {
+  if (event.target.name === "arch") architectureChosen = true;
+  if (event.target.name === "os" && !architectureChosen) {
+    arch.value = os.value === "macos" ? "arm64" : "";
+  }
   if (event.target === picker) {
     if (picker.value === "more") {
       picker.value = version.value ? "" : selectedTag;
@@ -207,14 +200,14 @@ form.addEventListener("change", event => {
 });
 render();
 form.hidden = false;
+document.getElementById("install-guide").classList.add("ready");
 loadReleaseOptions();
-loadBrewRelease();
 
-// Some browsers report the CPU directly. Leave the choice open when they don't.
+// Prefer a reported CPU over the macOS fallback, but never overwrite a user choice.
 if (!linkedOS && os.value !== "other" && navigator.userAgentData?.getHighEntropyValues) {
   const detectedOS = os.value;
   navigator.userAgentData.getHighEntropyValues(["architecture", "bitness"]).then(info => {
-    if (os.value !== detectedOS || arch.value || info.bitness !== "64") return;
+    if (os.value !== detectedOS || architectureChosen || info.bitness !== "64") return;
     if (info.architecture === "arm") arch.value = "arm64";
     if (info.architecture === "x86") arch.value = "x86_64";
     render();

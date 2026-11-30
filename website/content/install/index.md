@@ -1,8 +1,9 @@
 # Install Roc
 
+<div id="install-guide">
+
 Choose your version, operating system, processor, and installation method below, then follow the instructions.
 
-<div id="install-guide">
 <form id="install-options" hidden>
   <fieldset>
     <legend>Version</legend>
@@ -11,6 +12,7 @@ Choose your version, operating system, processor, and installation method below,
       <label><input type="radio" name="version" value="nightly"> Nightly</label>
       <select id="other-releases" aria-label="Other releases">
         <option value="" selected disabled>Other releases</option>
+        <option value="0.1.0_RC1">0.1.0_RC1</option>
         <option value="more">More...</option>
       </select>
     </div>
@@ -41,7 +43,7 @@ Choose your version, operating system, processor, and installation method below,
     <legend>Installation method</legend>
     <div class="choices">
       <label><input type="radio" name="method" value="script" checked> Install script</label>
-      <label><input type="radio" name="method" value="archive"> Direct archive</label>
+      <label><input type="radio" name="method" value="archive"> <span id="archive-method-label">Tarball</span></label>
       <label><input type="radio" name="method" value="brew"> Homebrew</label>
       <label><input type="radio" name="method" value="nix"> Nix</label>
       <label><input type="radio" name="method" value="source"> From source</label>
@@ -54,7 +56,7 @@ Choose your version, operating system, processor, and installation method below,
 
 ## Run the installer
 
-<p data-shell="unix">On macOS or Linux, run this in a terminal. The installer detects your processor.</p>
+<p data-shell="unix">Run this in a terminal. The installer detects your processor.</p>
 <pre data-shell="unix"><samp>curl --proto '=https' --tlsv1.2 -sSf https://roc-lang.org/install_roc.sh | sh</samp></pre>
 <p data-shell="windows">On x64 Windows, open PowerShell and run this command.</p>
 <pre data-shell="windows"><samp>irm https://roc-lang.org/install_roc.ps1 | iex</samp></pre>
@@ -64,7 +66,7 @@ When prompted, let the installer add Roc to your PATH so you can run it from a n
 </div>
 <div data-method="archive">
 
-## Download an archive
+<h2 id="archive-heading">Download a tarball</h2>
 
 <ol>
   <li><details open>
@@ -107,8 +109,6 @@ When prompted, let the installer add Roc to your PATH so you can run it from a n
 
 With [Homebrew](https://brew.sh/) installed on Linux or macOS (Sequoia or newer), run this in a terminal.
 
-<p id="brew-version-hint">The tap updates on its own schedule. To check the version it offers, run <code>brew info roc-lang/roc/roc</code>.</p>
-
 ```sh
 brew install roc-lang/roc/roc
 ```
@@ -150,6 +150,8 @@ roc hello.roc</samp></pre>
 <pre data-shell="windows"><samp>curl.exe -fLO https://raw.githubusercontent.com/roc-lang/roc/refs/heads/main/test/echo/hello.roc
 roc hello.roc</samp></pre>
 </div>
+
+<!-- INSTALL_NO_JS -->
 
 ## Next steps
 
