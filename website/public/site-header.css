@@ -235,6 +235,11 @@
         display: none; /* Save space: the logo alone links home. */
     }
 
+    /* No room in the mobile header; the system theme applies. */
+    #theme-toggle {
+        display: none;
+    }
+
     #top-bar-links {
         flex: 1;
         display: grid;
