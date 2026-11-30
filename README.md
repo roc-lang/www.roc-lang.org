@@ -167,8 +167,8 @@ derived from the build any more.
 
 ## Website tutorial
 
-The single-page tutorial is `website/content/tutorial/index.md`, imported from
-`roc-lang/roc/docs/mini-tutorial-new-compiler.md`. The source and import date are
+The single-page tutorial is `website/content/tutorial/index.md`, updated from
+the supplied Roc 0.1.0 tutorial draft. Its provenance and update date are
 recorded in its opening comment. When refreshing it, preserve the prose and code,
 use `roc` fences instead of GitHub's `ruby` fallback, retain heading anchors and
 the contents list, and make links to this website relative.
