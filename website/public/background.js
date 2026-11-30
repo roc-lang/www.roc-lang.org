@@ -358,8 +358,7 @@
   }
 
   function applyTheme() {
-    const theme = document.documentElement.dataset.theme;
-    T = (theme ? theme === 'dark' : darkQuery.matches) ? THEMES.dark : THEMES.light;
+    T = darkQuery.matches ? THEMES.dark : THEMES.light;
     background = getComputedStyle(document.documentElement)
       .getPropertyValue('--body-bg-color').trim() || background;
   }
@@ -433,8 +432,7 @@
       window.addEventListener('resize', queueFade);
     }
 
-    // theme.js fires this for both toggle clicks and system changes.
-    document.addEventListener('roc-themechange', () => {
+    darkQuery.addEventListener('change', () => {
       applyTheme();
       draw();
     });

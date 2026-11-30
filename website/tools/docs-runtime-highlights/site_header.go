@@ -77,15 +77,10 @@ func applySiteHeader(doc, header *html.Node) bool {
 		applyGettingStarted(doc)
 	}
 	addClass(body, "website-docs")
-	// theme.js blocks, after the stylesheets, so the chosen theme applies before the first paint.
-	for _, asset := range []struct {
-		id, tag, key, path string
-		blocking           bool
-	}{
-		{"website-header-css", "link", "href", "/site-header.css", false},
-		{"website-docs-css", "link", "href", "/docs-site.css", false},
-		{"website-theme-js", "script", "src", "/theme.js", true},
-		{"website-docs-js", "script", "src", "/docs-site.js", false},
+	for _, asset := range []struct{ id, tag, key, path string }{
+		{"website-header-css", "link", "href", "/site-header.css"},
+		{"website-docs-css", "link", "href", "/docs-site.css"},
+		{"website-docs-js", "script", "src", "/docs-site.js"},
 	} {
 		if findID(doc, asset.id) != nil {
 			continue
@@ -93,7 +88,7 @@ func applySiteHeader(doc, header *html.Node) bool {
 		node := &html.Node{Type: html.ElementNode, Data: asset.tag, Attr: []html.Attribute{{Key: "id", Val: asset.id}, {Key: asset.key, Val: asset.path}}}
 		if asset.tag == "link" {
 			node.Attr = append(node.Attr, html.Attribute{Key: "rel", Val: "stylesheet"})
-		} else if !asset.blocking {
+		} else {
 			node.Attr = append(node.Attr, html.Attribute{Key: "defer", Val: ""})
 		}
 		head.AppendChild(node)

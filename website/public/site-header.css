@@ -86,7 +86,6 @@
     box-sizing: border-box;
     max-width: 1024px;
     min-height: var(--top-bar-height);
-    position: relative;
     margin: 0 auto;
     padding: 0 var(--top-bar-gutter);
     display: flex;
@@ -144,63 +143,11 @@
     padding: 0 var(--top-bar-link-pad);
 }
 
-#theme-toggle {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--top-bar-fg);
-    cursor: pointer;
-}
-
-#theme-toggle:hover {
-    color: var(--top-bar-accent);
-}
-
-#theme-toggle:focus-visible {
-    outline: 2px solid var(--top-bar-accent);
-    outline-offset: -2px;
-}
-
-#theme-toggle svg {
-    width: 22px;
-    height: 22px;
-    fill: currentColor;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-}
-
-#theme-toggle .icon-moon {
-    stroke: none;
-}
-
-/* Show the theme a click switches to; theme.js sets data-theme. */
-#theme-toggle .icon-sun,
-[data-theme="dark"] #theme-toggle .icon-moon {
-    display: none;
-}
-
-[data-theme="dark"] #theme-toggle .icon-sun {
-    display: block;
-}
-
-/* Without JS the toggle can't work. */
-@media (scripting: none) {
-    #theme-toggle {
-        display: none;
-    }
-}
-
 /* Wide screens: the links are centered in the bar, the home link stays left.
    The docs lay out their own header (see docs-site.css), so skip them. */
 @media only screen and (min-width: 720px) {
     :not(.website-docs) > #top-bar nav {
+        position: relative;
         justify-content: center;
     }
 
@@ -212,12 +159,6 @@
 
     :not(.website-docs) > #top-bar #top-bar-links {
         margin-right: 0;
-    }
-
-    #top-bar #theme-toggle {
-        position: absolute;
-        right: calc(var(--top-bar-gutter) - 10px);
-        top: calc((var(--top-bar-height) - 40px) / 2);
     }
 }
 
@@ -233,11 +174,6 @@
 
     .home-link-text {
         display: none; /* Save space: the logo alone links home. */
-    }
-
-    /* No room in the mobile header; the system theme applies. */
-    #theme-toggle {
-        display: none;
     }
 
     #top-bar-links {
