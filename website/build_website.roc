@@ -512,6 +512,12 @@ patch_builtins_html! = || {
 		"pattern-matching/#catch-all-patterns-_",
 		"pattern-matching/#underscore",
 	)?
+	# The pinned compiler's language reference still predates the 0.1.0 release.
+	replace_all_in_file!(
+		"build/docs/main/langref/index.html",
+		"Features and behavior may change before 0.1.0.",
+		"Features and behavior may change before the next numbered release.",
+	)?
 
 	css_patch = path("tools/docs-runtime-highlights/website-patches.css").read_utf8!()?
 	replace_block_or_append_to_file!(
