@@ -1,7 +1,5 @@
 app [main!] { pf: platform "https://github.com/lukewilliamboswell/basic-ssg/releases/download/0.16.1/4VEduWR78R5y4SVypbTF1xBX52J8JxWTw1ufoPpzVcYg.tar.zst" }
 
-import "./public/install_roc.sh" as installer_script : Str
-
 import pf.SSG
 import pf.Path
 import pf.OsStr
@@ -16,61 +14,29 @@ main! = |args|
 			output_dir = Path.from_os_str(output_dir_arg)
 			pages = SSG.markdown_pages!(input_dir)?
 
-			process_all!(pages, input_dir, output_dir)
+			process_all!(pages, output_dir)
 		}
 
 		_ => Err(Exit(1))
 	}
 
-process_all! : List(SSG.Page), Path.Path, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
-process_all! = |pages, input_dir, output_dir|
+process_all! : List(SSG.Page), Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
+process_all! = |pages, output_dir|
 	match pages {
 		[] => Ok({})
 		[page, .. as rest] => {
-			process_page!(page, input_dir, output_dir)?
-			process_all!(rest, input_dir, output_dir)
+			process_page!(page, output_dir)?
+			process_all!(rest, output_dir)
 		}
 	}
 
-process_page! : SSG.Page, Path.Path, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
-process_page! = |page, input_dir, output_dir| {
+process_page! : SSG.Page, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
+process_page! = |page, output_dir| {
 	in_html = SSG.parse_markdown!(page.source_path)?
-	content =
-		if page.url == "/install/index.html" {
-			guides = install_guides!(["macos", "linux", "windows", "other"], input_dir)?
-			in_html.replace_each("INSTALLER_RELEASE", installer_release)
-				.replace_each("<!-- INSTALL_NO_JS -->", "<noscript>${guides}</noscript>")
-		} else {
-			in_html
-		}
-	out_html = transform(page.url, content)
+	out_html = transform(page.url, in_html)
 
 	SSG.write_file!({ output_dir, output_path: page.output_path, content: out_html })
 }
-
-# Keep the existing OS guides as the no-JavaScript version of the install page.
-install_guides! : List(Str), Path.Path => Try(Str, [ParseError(Str)])
-install_guides! = |systems, input_dir|
-	match systems {
-		[] => Ok("")
-		[os, .. as rest] => {
-			html = SSG.parse_markdown!(Path.join(input_dir, "install/${os}.md"))?
-			# The combined page already has shared next steps below these guides.
-			guide = html.split_first("<h2>Next Steps</h2>").map_ok(|part| part.before) ?? html
-			content = guide
-				.replace_each("<h2", "<h3").replace_each("</h2>", "</h3>")
-				.replace_each("<h1", "<h2").replace_each("</h1>", "</h2>")
-			tail = install_guides!(rest, input_dir)?
-			Ok("<section id=\"${os}\">${content}</section>${tail}")
-		}
-	}
-
-installer_release : Str
-installer_release =
-	match installer_script.split_on("\nVERSION=\"") {
-		[_, rest] => rest.split_first("\"").map_ok(|part| part.before) ?? crash "Expected a quoted installer VERSION"
-		_ => crash "Expected VERSION in install_roc.sh"
-	}
 
 PageInfo : {
 	title : Str,

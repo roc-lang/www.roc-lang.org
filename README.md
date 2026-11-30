@@ -120,8 +120,7 @@ The **Update stable installers** workflow checks `roc-lang/roc` hourly. Use **Ru
 to check immediately after publishing a release. It opens or refreshes one PR with both
 installer version pins and the SHA-256 digests for all five supported archives. CI runs
 the installers on Linux, macOS, and Windows. Merging the PR promotes the release on the
-next website build. Release candidates remain available under **Other releases** unless
-they already have a version button.
+next website build.
 
 ## Browser compiler updates
 
