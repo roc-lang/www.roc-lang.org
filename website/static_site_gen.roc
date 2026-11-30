@@ -1,5 +1,7 @@
 app [main!] { pf: platform "https://github.com/lukewilliamboswell/basic-ssg/releases/download/0.16.1/4VEduWR78R5y4SVypbTF1xBX52J8JxWTw1ufoPpzVcYg.tar.zst" }
 
+import "./public/install_roc.sh" as installer_script : Str
+
 import pf.SSG
 import pf.Path
 import pf.OsStr
@@ -33,10 +35,23 @@ process_all! = |pages, output_dir|
 process_page! : SSG.Page, Path.Path => Try({}, [ParseError(Str), WriteError(Str)])
 process_page! = |page, output_dir| {
 	in_html = SSG.parse_markdown!(page.source_path)?
-	out_html = transform(page.url, in_html)
+	content =
+		if page.url == "/install/index.html" {
+			in_html.replace_each("INSTALLER_RELEASE", installer_release)
+		} else {
+			in_html
+		}
+	out_html = transform(page.url, content)
 
 	SSG.write_file!({ output_dir, output_path: page.output_path, content: out_html })
 }
+
+installer_release : Str
+installer_release =
+	match installer_script.split_on("\nVERSION=\"") {
+		[_, rest] => rest.split_first("\"").map_ok(|part| part.before) ?? crash "Expected a quoted installer VERSION"
+		_ => crash "Expected VERSION in install_roc.sh"
+	}
 
 PageInfo : {
 	title : Str,
@@ -60,10 +75,6 @@ page_data = Dict.empty()
 	.insert("/repl/index.html", { title: "REPL | Roc", description: "Try the Roc programming language in an online REPL." })
 	.insert("/examples/index.html", { title: "Examples | Roc", description: "Explore Roc examples by topic, from language basics and error handling to packages, platforms, and complete programs." })
 	.insert("/install/index.html", { title: "Install | Roc", description: "How to install the Roc programming language." })
-	.insert("/install/other.html", { title: "Getting started on other systems | Roc", description: "Roc installation guide for other systems" })
-	.insert("/install/linux.html", { title: "Getting started on Linux | Roc", description: "Roc installation guide for Linux" })
-	.insert("/install/macos.html", { title: "Getting started on macOS | Roc", description: "Roc installation guide for macOS" })
-	.insert("/install/windows.html", { title: "Getting started on Windows | Roc", description: "Roc installation guide for Windows" })
 	.insert("/install/getting_started.html", { title: "Getting started | Roc", description: "How to get started with Roc" })
 	.insert("/installnew/index.html", { title: "Install | Roc", description: "How to install the Roc programming language." })
 	.insert("/installnew/other.html", { title: "Install on other systems | Roc", description: "Roc installation guide for other systems" })

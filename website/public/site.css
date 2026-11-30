@@ -1797,3 +1797,150 @@ code .dim,
         grid-template-columns: 1fr;
     }
 }
+
+/* The install guide uses the site's dark palette, including native form controls. */
+html:has(#install-guide) {
+    color-scheme: dark;
+    --body-bg-color: #151517;
+    --text-color: #ccc;
+    --heading-color: #eee;
+    --primary-1: #9c7cea;
+    --primary-2: #1bd6bd;
+    --gray-bg: var(--dark-code-bg);
+}
+
+html:has(#install-guide) #top-bar {
+    --gray-bg: var(--dark-code-bg);
+    --top-bar-fg: var(--text-color);
+    --primary-1: #9c7cea;
+}
+
+#install-options {
+    border: 1px solid var(--gray);
+    padding-inline: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+#install-options fieldset {
+    position: relative;
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0.45rem 0;
+}
+
+#install-options fieldset + fieldset {
+    border-top: 1px solid var(--gray);
+}
+
+#install-options legend {
+    float: left;
+    font-weight: bold;
+    padding: 0.3rem 0;
+}
+
+#install-options .choices {
+    margin-left: 9.5rem;
+}
+
+#install-options label,
+#other-releases {
+    position: relative;
+    display: inline-block;
+    border: 1px solid var(--gray);
+    padding: 0.2rem 0.55rem;
+    margin-block: 0.1rem;
+    cursor: pointer;
+}
+
+#other-releases {
+    font: inherit;
+    color: inherit;
+    background: var(--body-bg-color);
+    border-radius: 0;
+    max-width: 100%;
+}
+
+#install-options input:disabled {
+    pointer-events: none;
+}
+
+#install-options input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+#install-options label:has(:checked),
+#other-releases:has(option:checked:not([value=""])) {
+    background: var(--gray-bg);
+    color: var(--primary-2);
+    border-color: currentColor;
+}
+
+#install-options label:focus-visible,
+#other-releases:focus-visible,
+#install-options label:has(:focus-visible),
+#processor summary:focus-visible {
+    outline: 2px solid var(--primary-1);
+    outline-offset: 1px;
+}
+
+#install-options label:has(:disabled) {
+    color: #999;
+    border-color: #555;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+#processor .choices {
+    padding-right: 2.25rem;
+}
+
+#processor summary {
+    position: absolute;
+    display: block;
+    cursor: pointer;
+    padding: 0.2rem 0.55rem;
+    top: 0.45rem;
+    right: 0;
+    line-height: 1.5rem;
+}
+
+#processor summary::-webkit-details-marker {
+    display: none;
+}
+
+#install-options p {
+    font-size: 1rem;
+    line-height: 1.4;
+    margin-block: 0.3rem 0;
+}
+
+@media (max-width: 580px) {
+    #install-options legend {
+        padding: 0;
+    }
+
+    #install-options .choices {
+        clear: both;
+        margin-left: 0;
+    }
+
+    #install-options fieldset {
+        padding-block: 0.35rem;
+    }
+}
+
+#availability:empty {
+    display: none;
+}
+
+#archive-digest code {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}

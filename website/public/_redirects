@@ -51,11 +51,21 @@
 /docs/main/builtins /docs/main/ 301
 /docs/main/builtins/ /docs/main/ 301
 
-# The Linux and macOS install pages were split out of /install/unix.
+# Installation now lives on one page. Preserve the requested operating system.
+/install/linux /install/#linux 301
+/install/linux/ /install/#linux 301
+/install/linux.html /install/#linux 301
+/install/macos /install/#macos 301
+/install/macos/ /install/#macos 301
+/install/macos.html /install/#macos 301
+/install/windows /install/#windows 301
+/install/windows/ /install/#windows 301
+/install/windows.html /install/#windows 301
+/install/other /install/#other 301
+/install/other/ /install/#other 301
+/install/other.html /install/#other 301
 /install/unix /install/ 301
 /install/unix/ /install/ 301
-
-# The Nix instructions moved into the Linux and macOS install pages.
 /install/nix /install/ 301
 /install/nix/ /install/ 301
 
