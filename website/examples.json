@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/roc-lang/examples",
-  "revision": "70df898338b5499be1165c971711f1fc1d05225d",
+  "revision": "0e4861707807274b2772ff37128f0fa87a78a5cb",
   "categories": [
     {"id": "getting-started", "title": "Getting started"},
     {"id": "types-and-functions", "title": "Types and functions"},

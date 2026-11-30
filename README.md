@@ -5,9 +5,9 @@ Contains everything needed to build [www.roc-lang.org](https://www.roc-lang.org/
 The build uses the new Zig-based Roc compiler pinned in `website/build_website.roc`
 and the basic-ssg platform. It also downloads the `roc-lang/examples` commit
 configured in `website/examples.json`. Each example with validation actions pins
-its own Roc nightly in its `app` header (`roc: "nightly-..."`) and is validated with that
-version; the website's compiler is used when the pins match, otherwise the
-pinned nightly is downloaded.
+its own Roc version in its `app` header (a release like `roc: "0.1.0"` or a nightly
+like `roc: "nightly-..."`) and is validated with that version; the website's compiler
+is used when the pins match, otherwise the pinned version is downloaded.
 
 The build requires Node.js 24 (see `.node-version`), `bash`, `curl`, `python3`,
 `tar`, `unzip`, and standard Unix file tools.
@@ -83,7 +83,7 @@ python3 -m unittest discover -s ci_scripts -p 'test_examples.py'
 ```
 
 To update the dependency, select a commit already on `roc-lang/examples/main`,
-update the `revision` and examples in `website/examples.json`, and rebuild. Each example’s page shows the Roc nightly used to validate it.
+update the `revision` and examples in `website/examples.json`, and rebuild. Each example’s page shows the Roc version used to validate it.
 
 Preview the result with:
 
