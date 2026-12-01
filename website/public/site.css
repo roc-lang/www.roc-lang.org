@@ -646,13 +646,13 @@ code .dim,
     display: block;
 }
 
-/* The numbers sit inside the highlight's border, under the transparent
-   textarea; JS moves them with its scroll position. */
+/* The numbers sit under the transparent textarea; JS moves them with its
+   vertical scroll position. */
 .roc-interactive .roc-source-editor .line-numbers {
     position: absolute;
-    top: var(--border-width);
-    bottom: var(--border-width);
-    left: var(--border-width);
+    top: 0;
+    bottom: 0;
+    left: 0;
     z-index: 0;
     padding-top: var(--space-4);
     overflow: hidden;
@@ -1279,9 +1279,13 @@ footer {
     max-width: var(--text-width);
 }
 
+/* The editor draws the box, so the highlight inside it can be clipped. */
 .roc-interactive .roc-source-editor {
     position: relative;
     margin-bottom: var(--space-1);
+    border: var(--border-width) solid var(--code-border);
+    background: var(--code-bg);
+    box-shadow: var(--box-glow);
 }
 
 /* How to tab out of the editor. It always takes up its line, so showing it
@@ -1308,7 +1312,7 @@ footer {
     width: 100%;
     margin: 0;
     padding: var(--space-4) var(--space-5);
-    border: var(--border-width) solid var(--code-border);
+    border: 0;
     font-family: var(--font-mono);
     font-size: var(--font-size-small);
     line-height: var(--line-height);
@@ -1323,7 +1327,6 @@ footer {
     z-index: 1;
     min-height: 100%;
     resize: none;
-    border-color: transparent; /* the highlight underneath draws the border */
     background: transparent;
     color: transparent;
     caret-color: var(--code-color);
@@ -1331,7 +1334,7 @@ footer {
 
 .roc-interactive textarea.roc-source:focus-visible {
     outline: 2px solid var(--syntax-literal);
-    outline-offset: 0;
+    outline-offset: var(--border-width); /* over the editor's border */
 }
 
 .roc-interactive textarea.roc-source::selection {
@@ -1346,8 +1349,11 @@ footer {
     min-height: 100%;
     pointer-events: none;
     overflow: hidden;
-    background: var(--code-bg);
-    box-shadow: var(--box-glow);
+    /* Scrolled sideways, the code disappears at the line numbers instead of
+       running over them. */
+    clip-path: inset(0 0 0 calc(var(--code-inset) + var(--line-numbers-width) - var(--space-2)));
+    background: none; /* drawn by the editor, unlike other pre blocks */
+    box-shadow: none;
     color: var(--code-color);
 }
 
