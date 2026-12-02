@@ -1848,6 +1848,137 @@ function prepareStaticRocHighlights() {
   });
 }
 
+function setupTutorialContents(contents) {
+  // The tutorial's contents list is open in the markup, for visitors without
+  // JS. It is a sidebar on wide screens; elsewhere it starts out collapsed.
+  const wide = window.matchMedia("(min-width: 1024px)");
+  const syncOpen = () => { contents.open = wide.matches; };
+  syncOpen();
+  wide.addEventListener("change", syncOpen);
+
+  const items = [];
+  const itemById = new Map();
+  contents.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const id = link.getAttribute("href").slice(1);
+    const heading = id ? document.getElementById(id) : null;
+    if (!heading) return;
+    const item = { id, link, heading };
+    items.push(item);
+    itemById.set(id, item);
+  });
+  if (items.length === 0) return;
+
+  let activeItem = null;
+  // When a visitor clicks a section near the bottom (which can't scroll all the
+  // way to the top reading line), keep that section highlighted while at the
+  // bottom so the final heading doesn't steal the highlight.
+  let pinnedBottomId = null;
+
+  const setActive = (item) => {
+    if (!item || item === activeItem) return;
+    if (activeItem) {
+      activeItem.link.removeAttribute("aria-current");
+    }
+    item.link.setAttribute("aria-current", "location");
+    activeItem = item;
+
+    if (wide.matches && contents.open && contents.scrollHeight > contents.clientHeight) {
+      const containerRect = contents.getBoundingClientRect();
+      const linkRect = item.link.getBoundingClientRect();
+      const pad = 16;
+      if (linkRect.top < containerRect.top + pad) {
+        contents.scrollTop -= containerRect.top + pad - linkRect.top;
+      } else if (linkRect.bottom > containerRect.bottom - pad) {
+        contents.scrollTop += linkRect.bottom - (containerRect.bottom - pad);
+      }
+    }
+  };
+
+  const getThreshold = () => {
+    const topBar = document.getElementById("top-bar");
+    const topBarHeight = topBar ? topBar.getBoundingClientRect().height : 56;
+    // Slightly below scroll-padding-top (top-bar + 24px) so anchor jumps land
+    // squarely inside their target section.
+    return topBarHeight + 48;
+  };
+
+  const update = () => {
+    const scrollBottom = window.scrollY + window.innerHeight;
+    const atBottom =
+      document.documentElement.scrollHeight > window.innerHeight &&
+      scrollBottom >= document.documentElement.scrollHeight - 2;
+
+    if (atBottom) {
+      if (pinnedBottomId) {
+        const pinned = itemById.get(pinnedBottomId);
+        if (pinned) {
+          const rect = pinned.heading.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            setActive(pinned);
+            return;
+          }
+        }
+      }
+      setActive(items[items.length - 1]);
+      return;
+    }
+
+    pinnedBottomId = null;
+    const threshold = getThreshold();
+    let current = items[0];
+    for (const item of items) {
+      if (item.heading.getBoundingClientRect().top <= threshold) {
+        current = item;
+      } else {
+        break;
+      }
+    }
+    setActive(current);
+  };
+
+  let rafPending = false;
+  const scheduleUpdate = () => {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      update();
+    });
+  };
+
+  contents.addEventListener("click", (event) => {
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link) return;
+    const id = link.getAttribute("href").slice(1);
+    const item = itemById.get(id);
+    if (!item) return;
+    pinnedBottomId = id;
+    setActive(item);
+  });
+
+  const syncHash = () => {
+    let hashId = "";
+    if (location.hash) {
+      try {
+        hashId = decodeURIComponent(location.hash.slice(1));
+      } catch (_) {
+        hashId = location.hash.slice(1);
+      }
+    }
+    if (itemById.has(hashId)) {
+      pinnedBottomId = hashId;
+    }
+    scheduleUpdate();
+  };
+
+  window.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener("resize", scheduleUpdate, { passive: true });
+  window.addEventListener("hashchange", syncHash);
+
+  syncHash();
+  update();
+}
+
 // run the setup, when the DOM is finished loading
 document.addEventListener("DOMContentLoaded", () => {
   setupCopyButtons();
@@ -1871,13 +2002,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (interactiveWidgets.length > 0) preloadCompiler();
 
-  // The tutorial's contents list is open in the markup, for visitors without
-  // JS. It is a sidebar on wide screens; elsewhere it starts out collapsed.
   const contents = document.querySelector("details.tutorial-contents");
-  if (contents) {
-    const wide = window.matchMedia("(min-width: 1024px)");
-    const sync = () => { contents.open = wide.matches; };
-    sync();
-    wide.addEventListener("change", sync);
-  }
+  if (contents) setupTutorialContents(contents);
 });

@@ -405,6 +405,10 @@ details[open] > summary {
 
 /* ---- tutorial contents ---- */
 
+.tutorial-contents a[aria-current="location"] {
+    font-weight: 700;
+}
+
 /* Wide screens have a free column right of the text: the contents list goes
    there and follows the scroll. compiler.js collapses it below this width. */
 @media only screen and (min-width: 1024px) {
@@ -416,21 +420,61 @@ details[open] > summary {
         width: calc(100% - var(--text-width) - var(--space-6));
         max-height: calc(100vh - var(--top-bar-height) - 2 * var(--space-5));
         margin: 0;
-        padding-left: var(--space-4);
+        padding-left: 0;
         overflow-y: auto;
         border-left: var(--border-width) solid var(--border-color);
         font-size: var(--font-size-small);
     }
 
     .tutorial-contents summary {
+        padding-left: var(--space-4);
         color: var(--heading-color);
         font-weight: bold;
+    }
+
+    .tutorial-contents summary:focus-visible,
+    .tutorial-contents a:focus-visible {
+        outline-offset: -2px;
     }
 
     .tutorial-contents ul {
         margin: 0;
         padding: 0;
         list-style: none;
+    }
+
+    .tutorial-contents li {
+        margin-bottom: var(--space-1);
+    }
+
+    .tutorial-contents li:last-child {
+        margin-bottom: 0;
+    }
+
+    .tutorial-contents a {
+        display: block;
+        padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--space-4) - 3px);
+        border-left: 3px solid transparent;
+        color: var(--faded-color);
+        line-height: 1.4;
+        text-decoration: none;
+    }
+
+    .tutorial-contents a:hover {
+        color: var(--link-color);
+        text-decoration: underline;
+    }
+
+    .tutorial-contents a[aria-current="location"] {
+        border-left-color: var(--accent);
+        background: var(--accent-bg);
+        color: var(--link-color);
+    }
+
+    @media (forced-colors: active) {
+        .tutorial-contents a[aria-current="location"] {
+            border-left-color: Highlight;
+        }
     }
 }
 
