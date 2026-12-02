@@ -177,7 +177,7 @@ li,
 details,
 aside,
 blockquote {
-    max-width: var(--text-width);
+    max-width: min(100%, var(--text-width));
 }
 
 /* Decorative triangle lattice drawn by background.js, behind all content. */
