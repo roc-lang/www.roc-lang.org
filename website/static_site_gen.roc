@@ -170,6 +170,8 @@ view_body = |page_path_str, html_content| {
 			_ =>
 				if page_path_str.starts_with("/examples/") and page_path_str != "/examples/index.html" {
 					[id("example-main")]
+				} else if page_path_str.starts_with("/install/") {
+					[id("install-main"), class("article-layout")]
 				} else {
 					[class("article-layout")]
 				}

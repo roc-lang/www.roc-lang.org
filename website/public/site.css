@@ -210,7 +210,8 @@ blockquote {
 
 @media print {
     #bg-backdrop,
-    #bg-pattern {
+    #bg-pattern,
+    .button-container {
         display: none;
     }
 }
@@ -242,6 +243,19 @@ blockquote {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* Visually hidden, still announced by screen readers. */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 :focus-visible {
@@ -708,6 +722,134 @@ code .dim,
 
 .copy-button:focus-visible {
     outline-color: var(--code-color);
+}
+
+/* ---- copy buttons on install pages ---- */
+
+#install-main pre.has-copy-button {
+    display: flex;
+    align-items: stretch;
+}
+
+#install-main pre.has-copy-button > samp {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Always visible and beside the command so it never obscures code and stays
+   directly reachable by keyboard, touch, and pointer users. */
+#install-main pre.has-copy-button > .button-container {
+    position: static;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: stretch;
+}
+
+#install-main .copy-button {
+    --copy-divider: var(--border-color);
+    --copy-bg: var(--surface-color);
+    --copy-bg-hover: var(--accent-bg);
+    --copy-bg-active: color-mix(in srgb, var(--accent) 16%, var(--surface-color));
+    --copy-fg: var(--link-color);
+    --copy-fg-hover: var(--accent-hover);
+    --copy-success-fg: #066862;
+    --copy-success-bg: color-mix(in srgb, #066862 10%, var(--code-bg));
+    --copy-error-fg: var(--syntax-error);
+    --copy-error-bg: color-mix(in srgb, var(--syntax-error) 10%, var(--code-bg));
+
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    /* Wide enough for "Copied" so swapping labels causes no layout shift,
+       while keeping both "Copy" and "Copied" optically centered. */
+    min-width: 7.25em;
+    min-height: 44px;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-left: var(--border-width) solid var(--copy-divider);
+    background: var(--copy-bg);
+    color: var(--copy-fg);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-small);
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#install-main .copy-button:not(.is-copied):not(.is-error):hover {
+    background: var(--copy-bg-hover);
+    color: var(--copy-fg-hover);
+}
+
+#install-main .copy-button:not(.is-copied):not(.is-error):active {
+    background: var(--copy-bg-active);
+    color: var(--copy-fg-hover);
+}
+
+#install-main .copy-button:focus-visible {
+    outline: 2px solid var(--link-color);
+    outline-offset: -2px;
+}
+
+#install-main .copy-button.is-copied {
+    background: var(--copy-success-bg);
+    color: var(--copy-success-fg);
+}
+
+#install-main .copy-button.is-error {
+    background: var(--copy-error-bg);
+    color: var(--copy-error-fg);
+}
+
+#install-main .copy-button svg {
+    flex-shrink: 0;
+    display: block;
+}
+
+#install-main .copy-button .check-icon,
+#install-main .copy-button .error-icon,
+#install-main .copy-button.is-copied .copy-icon,
+#install-main .copy-button.is-error .copy-icon {
+    display: none;
+}
+
+#install-main .copy-button.is-copied .check-icon,
+#install-main .copy-button.is-error .error-icon {
+    display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+    #install-main .copy-button {
+        --copy-divider: var(--code-border);
+        --copy-bg: color-mix(in srgb, var(--accent) 8%, transparent);
+        --copy-bg-hover: color-mix(in srgb, var(--accent) 18%, transparent);
+        --copy-bg-active: color-mix(in srgb, var(--accent) 26%, transparent);
+        --copy-fg: var(--link-color);
+        --copy-fg-hover: var(--code-color);
+        --copy-success-fg: var(--syntax-literal);
+        --copy-success-bg: color-mix(in srgb, var(--syntax-literal) 12%, transparent);
+        --copy-error-bg: color-mix(in srgb, var(--syntax-error) 14%, transparent);
+    }
+}
+
+@media (forced-colors: active) {
+    #install-main .copy-button {
+        border-left-color: ButtonBorder;
+    }
+}
+
+@media only screen and (max-width: 540px) {
+    #install-main pre.has-copy-button > samp {
+        padding: var(--space-3) var(--space-4);
+    }
+
+    #install-main .copy-button {
+        min-width: 6.5em;
+        padding: var(--space-3);
+    }
 }
 
 /* ---- buttons ---- */
