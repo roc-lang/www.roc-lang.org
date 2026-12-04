@@ -1525,6 +1525,8 @@ Opaque types offer a few benefits:
 - The check (non-zero denominator) only needs to be done once. For example, you could create an opaque `NonEmptyList` type from a `List` after you've checked it. Now functions that you pass this `NonEmptyList` to do not need to handle the empty list case.
 - If a type is opaque you can modify its internal structure and be certain that no dependencies need to be updated.
 
+> Note: Since the `Rational` type is now opaque, the `numerator` and `denominator` fields are no longer visible outside of the scope where the type is defined. If you want to expose them, you must add at least one function that returns them (e.g., a `to_record` function that returns `{ numerator, denominator }` is a common solution, but you can also define one function per field if you prefer).
+
 A nominal type (whether opaque or not) can be based on any type, it doesn't have to be a record. For example, here's an opaque type based on a `Str`:
 
 <!-- roc-tutorial: {"id":"opaque-username","mode":"fragment"} -->
@@ -1559,19 +1561,203 @@ is_whole = Rational.is_integer({ numerator: 2, denominator: 3 })
 
 Roc finds the `Rational.roc` file and makes the `Rational` type available inside the current module, including all of its associated functions. However, if the `Rational.roc` module contains other types or defs, they are only visible inside the `Rational.roc` module.
 
-You can also expose any function or def defined in the `Rational` type at the top level, to avoid having to prefix everything with the type name:
+You can also expose anything defined inside the `Rational` type, to avoid having to prefix everything with the type name. For example:
 
-<!-- roc-tutorial: {"id":"import-type-module","mode":"fragment"} -->
+<!-- roc-tutorial: {"id":"import-type-module-exposing","mode":"fragment"} -->
 ```roc
 import Rational exposing [is_integer]
 
 is_whole = is_integer({ numerator: 2, denominator: 3 })
 ```
 
-Next, let's learn about crashing and debugging before moving on to testing.
+The `Rational.roc` type module may also contain any number of defs, functions, and types, but only the `Rational` type and its contents will be available outside of the module. This is useful when you want to hide implementation details. For example, the following `Rational.roc` type module defines and uses a `simplify_fraction` function which converts a fraction like 8/6 into 4/3, but this function is _not_ visible to any code outside of this type module:
 
-<!-- TODO: explain the app module and the app header. -->
-<!-- TODO: explain how to make and import packages. -->
+<!-- roc-tutorial: {"id":"typical-type-module","mode":"fragment"} -->
+```roc
+Rational :: { numerator : I64, denominator : I64 }.{
+	create : I64, I64 -> Try(Rational, [DenominatorWasZero])
+	create = |numerator, denominator| {
+		if denominator == 0 {
+			Err(DenominatorWasZero)
+		} else {
+			Ok(simplify_fraction({ numerator, denominator }))
+		}
+	}
+	... # times, is_integer, to_record, is_eq
+}
+
+simplify_fraction : Rational -> Rational
+simplify_fraction = |r| { ... }
+```
+
+> Note: Since the `simplify_fraction` is in the scope where the `Rational` type is defined, it can directly access the `numerator` and `denominator` fields without having to convert the `Rational` to a record.
+
+Great, you now know how to build a type module!
+
+Now let's see how you can package multiple type modules and share them across your projects.
+
+## How to make and import packages {#packages}
+
+A package in Roc is a collection of modules that can be shared between projects. It contains a special _package module_ (usually named `main.roc`) containing a header that lists which type modules the package exposes, along with the package's own dependencies (if any). For example, the following package module exposes the `Rational` and `Complex` type modules (defined in `Rational.roc` and `Complex.roc` respectively), and it declares that the package itself depends on the `unicode` package, which is available at the given URL:
+
+<!-- roc-tutorial: {"id":"package","mode":"fragment"} -->
+```roc
+package [
+    Rational,
+    Complex,
+] {
+    unicode: "https://github.com/roc-lang/unicode/releases/download/4.4.0/9qGDBYdjWTJFMhauxdUMpWHDQuzRd4E4E2dtBDHNffnS.tar.zst",
+}
+```
+
+Notice that the `unicode` package URL contains the package's version (4.4.0 in this example), as well as a hash of the package itself. Whenever our package is used, the compiler will automatically download the `unicode` package (unless it's already cached), and for your security it will ensure that the hash in the URL matches the hash of the downloaded package.
+
+To distribute this package, run the following command in your terminal, in the same directory as `main.roc`:
+
+```bash
+roc bundle main.roc
+```
+
+This will bundle all the type modules for the types listed in `main.roc` into a new file named `<hash>.tar.zst` (where `<hash>` is the package's hash, such as `3mkSijmaYYGXbT6EvDAXyV4Y9YzYncztbWNDfRSr3z3e`). You can then distribute this package (e.g., by creating a GitHub release).
+
+To use this package in another Roc project, your app's main `.roc` file, which is called the _app module_, must start with a header such as this one:
+
+<!-- roc-tutorial: {"id":"app-module","mode":"fragment"} -->
+```roc
+app [] {
+	my_math: "https://<path to your package>/3mkSijmaYYGXbT6EvDAXyV4Y9YzYncztbWNDfRSr3z3e.tar.zst",
+}
+
+import my_math.Rational
+
+main! = |args| {
+    ...
+}
+```
+
+The identifier `my_math` can be any identifier you want: it only serves to reference this package inside your project whenever you want to import one of its type modules. For example, you can now import the `Rational` type using `import my_math.Rational` in any of your project's modules.
+
+If your project requires other packages, simply add them to the app header. For example, let's import the `Grapheme` type from the `unicode` package:
+
+<!-- roc-tutorial: {"id":"many-packages","mode":"fragment"} -->
+```roc
+app [] {
+	my_math: "https://<path to your package>/3mkSijmaYYGXbT6EvDAXyV4Y9YzYncztbWNDfRSr3z3e.tar.zst",
+    unicode: "https://github.com/roc-lang/unicode/releases/download/4.4.0/9qGDBYdjWTJFMhauxdUMpWHDQuzRd4E4E2dtBDHNffnS.tar.zst",
+}
+
+import my_math.Rational
+import unicode.Grapheme
+
+main! = |args| {
+    ...
+}
+```
+
+> Note: You might wonder why the app header isn't in a separate configuration file, such as `roc.toml` or `roc.ini`, like in most other languages: making it part of the app module makes it easy to write and deploy single-file apps easily, even if they have package dependencies.
+
+So far, our programs have only performed computations and printed strings. That's good, but what if you want to do more things, like read a file or access the network? For this, we must discuss _side effects_ and _platforms_.
+
+## Side effects
+
+A side effect is anything a function does other than computing its return value from its arguments. Common examples include:
+
+- Reading or writing files
+- Printing to the terminal
+- Sending or receiving network requests
+- Reading the current time
+- Generating random numbers
+- Reading or changing any state that lives outside the function
+
+A function without side effects always returns the same answer when given the same arguments: it is called a _pure function_. That's not true of a function that reads the current time or a random number, and it's not true of a function whose return value depends on the contents of a file (which could change between calls). In Roc, such functions are called _effectful_, and their name should end with an exclamation mark `!` (you will get a warning otherwise). A pure function can never call an effectful function, but an effectful function may call both pure and effectful functions.
+
+> Note: There's a common pattern in functional programming where you organize your code so that most functions are pure—that's your _functional core_—and the effectful functions are just a thin outer layer—called the _imperative shell_. This requires a bit of care when designing your app, but it greatly simplifies reasoning about your code, testing, reproducing, reusing components, or swapping out effect systems, and it makes many performance optimizations possible.
+
+So far, we have encountered just two effectful functions: `echo!` and `main!`:
+- `echo!` prints to the screen—this is a side-effect.
+- `main!` is the entry point of your program (although not always, as we will see shortly). It's effectful because it usually calls effectful functions—the program wouldn't be very useful if it had no side effect at all.
+
+Type annotations for effectful functions use `=>` instead of `->`. For example, the type annotation for the `main!` function is:
+
+<!-- roc-tutorial: {"id":"effectful-type-annotation","mode":"fragment"} -->
+```roc
+main! : List(Str) => Try(_, [Exit(I8)])
+```
+
+- The thick arrow `=>` indicates that it's effectful. This is confirmed by the `!` in the name.
+- It takes a `List(Str)` as input. Upon startup, Roc passes the command line arguments to `main!` via this list. For example, if you run `roc main.roc hello world`, then Roc passes the list `["hello", "world"]` to `main!`.
+- The function returns a `Try`: if everything goes well, `main!` should return an `Ok` tag containing any payload; if it encounters an error, it should return an `Err` tag containing an `Exit` tag, itself containing a signed 8-bit integer. When the program exits, Roc returns this integer to the operating system.
+
+> Note: If the `main!` function returns an `Err` with a different payload, Roc will print it and exit with error code 1.
+
+You might be wondering what effectful functions are available? Well, this depends on the platform.
+
+## Platforms
+
+Roc is unique in the way it cleanly separates the program's logic from its side-effects. Every Roc program has two parts:
+
+- The app: this is the Roc code you write or import. It contains all of your app's logic.
+- The platform: this is where side-effects are actually implemented. It also handles memory management, the interaction with the operating system, and other low-level tasks. It is typically implemented in a systems language such as Rust, C, C++, Zig, or Go.
+
+So far, we have been using the default platform, called the _echo platform_: as its name suggests, it only implements the `echo!` function. It also specifies the entry point of the program as the `main!` function (as we saw in the previous section).
+
+The echo platform is mostly useful for code examples and small scripts. In most cases, you will want to use another platform, such as one of the open source platforms built by the Roc team and the community, or a custom platform of your own.
+
+For example, if you want to build a command-line program, you will probably want to use the `basic-cli` platform. For this, you must specify the platform's URL in the app header:
+
+<!-- roc-tutorial: {"id":"app-header-basic-cli","mode":"fragment"} -->
+```roc
+app [main!] {
+	cli: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
+}
+```
+
+- The `platform` keyword tells Roc that this is a platform, not a package.
+- The identifier `cli` lets you refer to the platform to import its types (just like a package identifier). You can choose any other identifier if you want (e.g., `pf` is quite common).
+- The list just after the `app` keyword specifies the things provided by the app to the platform. In this case, it's the `main!` function. Other platforms may require other things, such as multiple entry points (e.g., `init!`, `respond!`, and `shutdown!` for the `basic-webserver` platform).
+
+The following Roc program uses the `basic-cli` platform to read a file and print its first line. The file name must be passed as the first command line argument:
+
+<!-- roc-tutorial: {"id":"read-file-first-line","mode":"check"} -->
+```roc
+app [main!] {
+	cli: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
+}
+
+import cli.Stdout
+import cli.File
+import cli.Path
+
+main! = |args| {
+	filename = args.first()?
+	reader = File.open_reader!(Path.from_os_str(filename))?
+	file_first_line_str = reader.read_line!()?
+	Stdout.line!("First line in file:\n${file_first_line_str}")
+}
+```
+
+Let's go through this code:
+
+- The app header specifies that we want to use the `basic-cli` platform.
+- We then import three types from the `cli` platform: `Stdout`, `File`, and `Path`.
+- Next, we define the `main!` function. When the program is started, the platform does some preliminary setup, then it calls the `main!` function, passing it the command line arguments (just like the echo platform).
+- We get the file name from the arguments. If `args.first()` returns an error, we return it directly (so the program prints the error and exits with code 1).
+- Next, we create a `Path` value from the given filename, and we pass it to `File.open_reader!`: this is an effectful function implemented by the `basic-cli` platform. As its name suggests, it opens the file and returns a `Reader` that can be used to read the file. Again, if an error occurs, we just return it.
+- Then we use the reader to read one line: `reader.read_line!` is another effectful function provided by the platform.
+- Finally, we print the line to the [standard output](https://en.wikipedia.org/wiki/Standard_streams#Standard_output_%28stdout%29) using the `Stdout.line!` function. This effectful function is similar to `echo!`, but it adds a line feed `\n` at the end.
+- When successful, the `Stdout.line!` function returns `Ok({})`, which is also what the `main!` function must do when successful, so we use the output of that function as the `main!` function's output.
+
+> Note: The `basic-cli` platform requires a slightly different `main!` function than the echo platform. Its type annotation is: `List(OsStr) => Try({}, [Exit(I32), Interrupted])`. Operating systems do not guarantee that command-line arguments (or file paths) are valid Unicode, which is why the platform uses `OsStr`, to support non-Unicode cases. The echo platform is meant for simple cases, so it doesn't try to handle edge cases, and it simply expects Unicode arguments.
+
+Platforms have several benefits:
+
+- They cleanly separate effects from the main application logic, in the spirit of the functional core, imperative-shell software architecture pattern mentioned earlier.
+- They allow the platform developer to provide a coherent experience for the app developer, tailored for a particular use case, such as developing a CLI app, a web server app (e.g., using the `basic-webserver` platform), a 2D game (e.g., using `roc-ray`), a native app (e.g., `roc-native-windows`, `roc-native-macos`, or `roc-native-android`), and more!
+- Performance and memory management can be optimized for the given use case. For example, a web server platform can use a [memory arena](https://en.wikipedia.org/wiki/Region-based_memory_management) for all the values allocated when handling a given request, and the whole arena can be released after processing the request, without having to worry about individual deallocations.
+
+> Note: A Roc app always has exactly one platform. See [this FAQ](https://www.roc-lang.org/faq#multiple-platforms) for more details on this design choice. If you want to learn how to build your own platform, check out the [langref](https://www.roc-lang.org/docs/main/langref/platforms/) and these platform templates for [Rust](https://github.com/lukewilliamboswell/roc-platform-template-rust), [Zig](https://github.com/lukewilliamboswell/roc-platform-template-zig), and [Go](https://github.com/lukewilliamboswell/roc-platform-template-go).
+
+Before we finish this tutorial, let's learn about crashing, debugging, and finally testing.
 
 ## Crashing and debugging {#crashing}
 
@@ -1654,8 +1840,6 @@ If you put an `expect` statement *inside* a function instead of at the top-level
 You can format a single file, for example `roc fmt main.roc`, or all of the `.roc` files inside a directory (recursively), for example `roc fmt my_package`.
 
 `roc check` checks the code without running the application.
-
-<!-- TODO: Explain Platforms and effectful functions -->
 
 ## Additional resources {#additional-resources}
 
