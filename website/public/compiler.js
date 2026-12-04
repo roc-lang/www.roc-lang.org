@@ -1615,10 +1615,187 @@ function setup(div) {
   document.fonts?.ready.then(fitHeight);
 }
 
-function setupCopyButtons() {
-  if (!navigator.clipboard?.writeText) return;
+async function writeClipboardText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // Fall through to execCommand fallback if clipboard API rejects.
+    }
+  }
 
-  document.querySelectorAll("#example-main pre > samp").forEach((snippet) => {
+  if (!document.queryCommandSupported?.("copy")) return false;
+
+  const previousFocus = document.activeElement;
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  textarea.style.left = "-9999px";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+
+  let copied = false;
+  try {
+    textarea.focus({ preventScroll: true });
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    copied = document.execCommand("copy");
+  } catch (_) {
+    copied = false;
+  } finally {
+    textarea.remove();
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true });
+    }
+  }
+  return copied;
+}
+
+function selectSnippetText(snippet) {
+  const selection = window.getSelection?.();
+  if (!selection) return;
+  const range = document.createRange();
+  range.selectNodeContents(snippet);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function createCopyIcon(className, markup) {
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("class", className);
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", className === "copy-icon" ? "1.5" : "1.75");
+  svg.setAttribute("stroke-linecap", "square");
+  svg.setAttribute("stroke-linejoin", "miter");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.innerHTML = markup;
+  return svg;
+}
+
+function setupCopyButtons() {
+  const canCopy = Boolean(
+    navigator.clipboard?.writeText || document.queryCommandSupported?.("copy"),
+  );
+  if (!canCopy) return;
+
+  const installSnippets = Array.from(
+    document.querySelectorAll("#install-main pre > samp"),
+  );
+  const exampleSnippets = Array.from(
+    document.querySelectorAll("#example-main pre > samp"),
+  );
+  if (installSnippets.length === 0 && exampleSnippets.length === 0) return;
+
+  // Dedicated polite live region so screen readers hear copy feedback once
+  // without re-announcing when the button visually resets back to "Copy".
+  const statusRegion = document.createElement("div");
+  statusRegion.className = "sr-only";
+  statusRegion.setAttribute("role", "status");
+  statusRegion.setAttribute("aria-live", "polite");
+  statusRegion.setAttribute("aria-atomic", "true");
+  document.body.appendChild(statusRegion);
+
+  let announcementId = 0;
+  let announceTimeout;
+  const announce = (message) => {
+    const id = ++announcementId;
+    clearTimeout(announceTimeout);
+    statusRegion.textContent = "";
+    announceTimeout = setTimeout(() => {
+      if (announcementId === id) {
+        statusRegion.textContent = message;
+      }
+    }, 30);
+    return id;
+  };
+
+  const clearAnnouncement = (id) => {
+    if (announcementId === id) {
+      statusRegion.textContent = "";
+    }
+  };
+
+  installSnippets.forEach((snippet, index) => {
+    // Strip trailing newlines so pasting into a terminal never auto-executes
+    // before the user has a chance to review the command.
+    const commandText = snippet.textContent.trim();
+    if (!commandText) return;
+
+    const pre = snippet.parentElement;
+    if (!pre) return;
+
+    if (!snippet.id) {
+      snippet.id = `install-command-${index + 1}`;
+    }
+
+    const container = document.createElement("div");
+    container.className = "button-container";
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-button";
+    button.setAttribute("aria-label", "Copy command");
+    button.setAttribute("aria-describedby", snippet.id);
+
+    button.append(
+      createCopyIcon(
+        "copy-icon",
+        '<rect x="5.75" y="5.75" width="7.5" height="7.5"/><path d="M10.25 5.75V2.75H2.75V10.25H5.75"/>',
+      ),
+      createCopyIcon("check-icon", '<path d="M3 8.5L6.5 12L13 4.5"/>'),
+      createCopyIcon("error-icon", '<path d="M4 4L12 12M12 4L4 12"/>'),
+    );
+
+    const label = document.createElement("span");
+    label.className = "copy-button-label";
+    label.textContent = "Copy";
+    button.appendChild(label);
+
+    let resetTimeout;
+    let activeAnnouncementId = 0;
+
+    button.addEventListener("click", async () => {
+      const ok = await writeClipboardText(commandText);
+      clearTimeout(resetTimeout);
+
+      if (ok) {
+        button.classList.remove("is-error");
+        button.classList.add("is-copied");
+        label.textContent = "Copied";
+        activeAnnouncementId = announce("Copied to clipboard.");
+      } else {
+        button.classList.remove("is-copied");
+        button.classList.add("is-error");
+        label.textContent = "Failed";
+        selectSnippetText(snippet);
+        activeAnnouncementId = announce(
+          "Could not copy automatically. Command selected so you can copy it manually.",
+        );
+      }
+
+      resetTimeout = setTimeout(() => {
+        button.classList.remove("is-copied", "is-error");
+        label.textContent = "Copy";
+        clearAnnouncement(activeAnnouncementId);
+      }, 2000);
+    });
+
+    container.appendChild(button);
+    pre.classList.add("has-copy-button");
+    // Place the button after the command so DOM and Tab order match reading order.
+    snippet.after(container);
+  });
+
+  exampleSnippets.forEach((snippet) => {
     // The "Output" sections are terminal transcripts, so their shell prompts and
     // program output would never be pasteable. Only offer to copy source code.
     if (snippet.textContent.trimStart().startsWith("$ ")) return;
@@ -1630,25 +1807,29 @@ function setupCopyButtons() {
     button.type = "button";
     button.className = "copy-button";
     button.textContent = "Copy";
-    button.setAttribute("aria-live", "polite");
 
     // Touch devices don't reliably fire mouseleave, so reset on a timer instead.
     let resetTimeout;
-    const flash = (text) => {
+    let activeAnnouncementId = 0;
+    const flash = (text, announcement) => {
       button.textContent = text;
+      activeAnnouncementId = announce(announcement);
       clearTimeout(resetTimeout);
       resetTimeout = setTimeout(() => {
         button.textContent = "Copy";
+        clearAnnouncement(activeAnnouncementId);
       }, 2000);
     };
 
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       // Clipboard writes reject when the document isn't focused, when permission
       // is denied, etc. Only claim success once the write actually resolved.
-      navigator.clipboard.writeText(snippet.textContent).then(
-        () => flash("Copied!"),
-        () => flash("Copy failed"),
-      );
+      const ok = await writeClipboardText(snippet.textContent);
+      if (ok) {
+        flash("Copied!", "Copied to clipboard.");
+      } else {
+        flash("Copy failed", "Could not copy to clipboard.");
+      }
     });
 
     container.appendChild(button);
@@ -1665,6 +1846,137 @@ function prepareStaticRocHighlights() {
     snippet.textContent = snippet.textContent;
     snippet.classList.add("roc-highlight");
   });
+}
+
+function setupTutorialContents(contents) {
+  // The tutorial's contents list is open in the markup, for visitors without
+  // JS. It is a sidebar on wide screens; elsewhere it starts out collapsed.
+  const wide = window.matchMedia("(min-width: 1024px)");
+  const syncOpen = () => { contents.open = wide.matches; };
+  syncOpen();
+  wide.addEventListener("change", syncOpen);
+
+  const items = [];
+  const itemById = new Map();
+  contents.querySelectorAll('a[href^="#"]').forEach((link) => {
+    const id = link.getAttribute("href").slice(1);
+    const heading = id ? document.getElementById(id) : null;
+    if (!heading) return;
+    const item = { id, link, heading };
+    items.push(item);
+    itemById.set(id, item);
+  });
+  if (items.length === 0) return;
+
+  let activeItem = null;
+  // When a visitor clicks a section near the bottom (which can't scroll all the
+  // way to the top reading line), keep that section highlighted while at the
+  // bottom so the final heading doesn't steal the highlight.
+  let pinnedBottomId = null;
+
+  const setActive = (item) => {
+    if (!item || item === activeItem) return;
+    if (activeItem) {
+      activeItem.link.removeAttribute("aria-current");
+    }
+    item.link.setAttribute("aria-current", "location");
+    activeItem = item;
+
+    if (wide.matches && contents.open && contents.scrollHeight > contents.clientHeight) {
+      const containerRect = contents.getBoundingClientRect();
+      const linkRect = item.link.getBoundingClientRect();
+      const pad = 16;
+      if (linkRect.top < containerRect.top + pad) {
+        contents.scrollTop -= containerRect.top + pad - linkRect.top;
+      } else if (linkRect.bottom > containerRect.bottom - pad) {
+        contents.scrollTop += linkRect.bottom - (containerRect.bottom - pad);
+      }
+    }
+  };
+
+  const getThreshold = () => {
+    const topBar = document.getElementById("top-bar");
+    const topBarHeight = topBar ? topBar.getBoundingClientRect().height : 56;
+    // Slightly below scroll-padding-top (top-bar + 24px) so anchor jumps land
+    // squarely inside their target section.
+    return topBarHeight + 48;
+  };
+
+  const update = () => {
+    const scrollBottom = window.scrollY + window.innerHeight;
+    const atBottom =
+      document.documentElement.scrollHeight > window.innerHeight &&
+      scrollBottom >= document.documentElement.scrollHeight - 2;
+
+    if (atBottom) {
+      if (pinnedBottomId) {
+        const pinned = itemById.get(pinnedBottomId);
+        if (pinned) {
+          const rect = pinned.heading.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            setActive(pinned);
+            return;
+          }
+        }
+      }
+      setActive(items[items.length - 1]);
+      return;
+    }
+
+    pinnedBottomId = null;
+    const threshold = getThreshold();
+    let current = items[0];
+    for (const item of items) {
+      if (item.heading.getBoundingClientRect().top <= threshold) {
+        current = item;
+      } else {
+        break;
+      }
+    }
+    setActive(current);
+  };
+
+  let rafPending = false;
+  const scheduleUpdate = () => {
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(() => {
+      rafPending = false;
+      update();
+    });
+  };
+
+  contents.addEventListener("click", (event) => {
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link) return;
+    const id = link.getAttribute("href").slice(1);
+    const item = itemById.get(id);
+    if (!item) return;
+    pinnedBottomId = id;
+    setActive(item);
+  });
+
+  const syncHash = () => {
+    let hashId = "";
+    if (location.hash) {
+      try {
+        hashId = decodeURIComponent(location.hash.slice(1));
+      } catch (_) {
+        hashId = location.hash.slice(1);
+      }
+    }
+    if (itemById.has(hashId)) {
+      pinnedBottomId = hashId;
+    }
+    scheduleUpdate();
+  };
+
+  window.addEventListener("scroll", scheduleUpdate, { passive: true });
+  window.addEventListener("resize", scheduleUpdate, { passive: true });
+  window.addEventListener("hashchange", syncHash);
+
+  syncHash();
+  update();
 }
 
 // run the setup, when the DOM is finished loading
@@ -1690,13 +2002,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (interactiveWidgets.length > 0) preloadCompiler();
 
-  // The tutorial's contents list is open in the markup, for visitors without
-  // JS. It is a sidebar on wide screens; elsewhere it starts out collapsed.
   const contents = document.querySelector("details.tutorial-contents");
-  if (contents) {
-    const wide = window.matchMedia("(min-width: 1024px)");
-    const sync = () => { contents.open = wide.matches; };
-    sync();
-    wide.addEventListener("change", sync);
-  }
+  if (contents) setupTutorialContents(contents);
 });
