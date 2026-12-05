@@ -14,7 +14,7 @@ const FLAGS = ['--enable-bulk-memory', '--enable-nontrapping-float-to-int', '-Oz
 export function validateManifest(manifest, compilerTag) {
   if (!/^[0-9a-f]{64}$/.test(manifest.sha256)) throw new Error('Invalid browser compiler SHA256');
   if (manifest.release !== null && (
-    !/^nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]+$/.test(manifest.release) ||
+    !/^(nightly-\d{4}-\d{2}-\d{2}-[0-9a-f]+|\d+\.\d+\.\d+)$/.test(manifest.release) ||
     manifest.release !== compilerTag
   )) throw new Error('Browser compiler release must match the website Roc pin');
 }
@@ -46,7 +46,8 @@ export async function loadCompiler(website, manifest, download = async url => {
   const archive = resolve(cache, `${manifest.sha256}.wasm.zst`);
   let bytes = await verifiedBytes(archive, manifest.sha256);
   if (!bytes) {
-    const url = `https://github.com/roc-lang/nightlies/releases/download/${manifest.release}/echo.wasm.zst`;
+    const repo = manifest.release.startsWith('nightly-') ? 'nightlies' : 'roc';
+    const url = `https://github.com/roc-lang/${repo}/releases/download/${manifest.release}/echo.wasm.zst`;
     bytes = await download(url);
     if (sha256(bytes) !== manifest.sha256) throw new Error('Downloaded echo.wasm.zst checksum mismatch');
     await atomicWrite(archive, bytes);
