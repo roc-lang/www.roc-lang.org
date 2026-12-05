@@ -145,7 +145,7 @@ An alternative syntax for `Str.concat` is _string interpolation_, which looks li
 "${greeting} there, ${audience}."
 ```
 
-> Note: There are many other ways to put strings together! Check out the [documentation](/docs/main/Str/) for the `Str` type for more.
+> Note: There are many other ways to put strings together! Check out the [documentation](/docs/stable/Str/) for the `Str` type for more.
 
 You can put entire single-line expressions inside the `${...}` in string interpolation. For example:
 
@@ -435,7 +435,7 @@ The expression `{ birds: 5, iguanas: 7 }` defines a record with two _fields_ (th
 
 When we write `counts.birds`, it accesses the `birds` field of the `counts` record, and when we write `counts.iguanas` it accesses the `iguanas` field.
 
-When we use [`==`](/docs/main/langref/operators/#comparison-operators) on records, it compares all the fields in both records with `==`, and only considers the two records equal if all of their fields are equal. If one record has more fields than the other, or if the types associated with a given field are different between one field and the other, the Roc compiler will give an error at build time.
+When we use [`==`](/docs/stable/langref/operators/#comparison-operators) on records, it compares all the fields in both records with `==`, and only considers the two records equal if all of their fields are equal. If one record has more fields than the other, or if the types associated with a given field are different between one field and the other, the Roc compiler will give an error at build time.
 
 > **Note:** Some other languages have a concept of "identity equality" that's separate from the "structural equality" we just described. Roc does not have a concept of identity equality; this is the only way equality works!
 
@@ -821,7 +821,7 @@ result = 3
 ```
 
 - The first option is to create a function like `add_two` that performs the operation we want, then call that function in the pipe chain.
-- The second option is to call the builtin method that corresponds to the operator we want to use. Most of Roc's operators are syntax sugar for method calls, for example `x * 4` is syntax sugar for `x.times(4)`. Here's the full list of [operators and their corresponding methods](/docs/main/langref/operators/).
+- The second option is to call the builtin method that corresponds to the operator we want to use. Most of Roc's operators are syntax sugar for method calls, for example `x * 4` is syntax sugar for `x.times(4)`. Here's the full list of [operators and their corresponding methods](/docs/stable/langref/operators/).
 - The third option is to define a function on the spot, without naming it. Such an unnamed function is called an *anonymous function*. In this example, it's `|n| n / 5` which divides its input by 5. When you use an anonymous function in a pipe chain, make sure to surround it with parentheses. In general a named function is easier to read.
 
 Now that you know about method calls, pipe chains, and anonymous functions, let's use that knowledge and learn more about lists.
@@ -1235,7 +1235,7 @@ Here are the arguments the function will receive, and what it will return, as `L
 
 There are a lot of things you can do with `List.fold`! For example, try implementing `List.map`, `List.keep_if`, or `List.drop_if` using `List.fold`, it's a good way to get the hang of it.
 
-> In some cases, you will want to stop iterating when some condition is met. For example, if you try to implement `List.any`, you will want to stop as soon as you encounter `True`. You can do this using `List.fold_until` (give it a try!). Search for `List.fold` in the [docs](/docs/main/) for other `fold` variants such as `List.fold_try` or `List.fold_with_index`.
+> In some cases, you will want to stop iterating when some condition is met. For example, if you try to implement `List.any`, you will want to stop as soon as you encounter `True`. You can do this using `List.fold_until` (give it a try!). Search for `List.fold` in the [docs](/docs/stable/) for other `fold` variants such as `List.fold_try` or `List.fold_with_index`.
 
 ### `while` loops {#while}
 
@@ -1755,7 +1755,7 @@ Platforms have several benefits:
 - They allow the platform developer to provide a coherent experience for the app developer, tailored for a particular use case, such as developing a CLI app, a web server app (e.g., using the `basic-webserver` platform), a 2D game (e.g., using `roc-ray`), a native app (e.g., `roc-native-windows`, `roc-native-macos`, or `roc-native-android`), and more!
 - Performance and memory management can be optimized for the given use case. For example, a web server platform can use a [memory arena](https://en.wikipedia.org/wiki/Region-based_memory_management) for all the values allocated when handling a given request, and the whole arena can be released after processing the request, without having to worry about individual deallocations.
 
-> Note: A Roc app always has exactly one platform. See [this FAQ](https://www.roc-lang.org/faq#multiple-platforms) for more details on this design choice. If you want to learn how to build your own platform, check out the [langref](https://www.roc-lang.org/docs/main/langref/platforms/) and these platform templates for [Rust](https://github.com/lukewilliamboswell/roc-platform-template-rust), [Zig](https://github.com/lukewilliamboswell/roc-platform-template-zig), and [Go](https://github.com/lukewilliamboswell/roc-platform-template-go).
+> Note: A Roc app always has exactly one platform. See [this FAQ](https://www.roc-lang.org/faq#multiple-platforms) for more details on this design choice. If you want to learn how to build your own platform, check out the [langref](https://www.roc-lang.org/docs/stable/langref/platforms/) and these platform templates for [Rust](https://github.com/lukewilliamboswell/roc-platform-template-rust), [Zig](https://github.com/lukewilliamboswell/roc-platform-template-zig), and [Go](https://github.com/lukewilliamboswell/roc-platform-template-go).
 
 Before we finish this tutorial, let's learn about crashing, debugging, and finally testing.
 
@@ -1769,7 +1769,7 @@ Ideally, Roc programs would never crash. However, there are some situations wher
 2.  When the system runs out of memory.
 3.  When a variable-length collection (like a `List` or `Str`) gets too long to be representable in the operating system's address space. (A 64-bit operating system's address space can represent several [exabytes](https://en.wikipedia.org/wiki/Byte#Multiple-byte_units) of data, so this case should not come up often.)
 
-Crashes in Roc are not like [try/catch exceptions](https://en.wikipedia.org/wiki/Exception_handling) found in some other programming languages. There is no way to "catch" a crash. It immediately ends the program, and what happens next is defined by the [platform](/docs/main/langref/platforms/). For example, a command-line interface platform might exit with a nonzero [exit code](https://en.wikipedia.org/wiki/Exit_status), whereas a web server platform might have the current request respond with a [HTTP 500 error](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes#500).
+Crashes in Roc are not like [try/catch exceptions](https://en.wikipedia.org/wiki/Exception_handling) found in some other programming languages. There is no way to "catch" a crash. It immediately ends the program, and what happens next is defined by the [platform](/docs/stable/langref/platforms/). For example, a command-line interface platform might exit with a nonzero [exit code](https://en.wikipedia.org/wiki/Exit_status), whereas a web server platform might have the current request respond with a [HTTP 500 error](https://en.wikipedia.org/wiki/List_of_HTTP_status_codes#500).
 
 ### Debugging with `dbg` {#dbg}
 
@@ -1819,7 +1819,7 @@ This lets you do things like write tests for the non-`crash` branch, and then co
 
 The reason Roc has a `crash` keyword is for scenarios where it's expected that no error will ever happen (like in unreachable branches), or where graceful error handling is infeasible (like running out of memory).
 
-Errors that are recoverable should be represented using normal Roc types (like [Try](/docs/main/Try/)) and then handled without crashing. For example, by having the application report that something went wrong, and then continue running from there.
+Errors that are recoverable should be represented using normal Roc types (like [Try](/docs/stable/Try/)) and then handled without crashing. For example, by having the application report that something went wrong, and then continue running from there.
 
 ### Testing {#testing}
 
@@ -1847,11 +1847,11 @@ You've completed the tutorial, well done!
 
 For more, check out:
 
-- [Roc's standard library and language documentation](/docs/main/)
+- [Roc's standard library and language documentation](/docs/stable/)
 - [Examples](/examples/)
-- [Language reference](/docs/main/langref/)
+- [Language reference](/docs/stable/langref/)
 - [The source code for all builtin functions](https://github.com/roc-lang/roc/blob/main/src/build/roc/Builtin.roc)
 - [A single file demonstrating Roc syntax](/examples/AllSyntax/README.html)
 - [The Exercism.org Roc track](https://exercism.org/tracks/roc/)
 
-For more advanced topics, see the language reference sections on [iterators](/docs/main/langref/iterators/), [record builders](/docs/main/langref/records/), [static dispatch](/docs/main/langref/static-dispatch/), and [compile-time evaluation](/docs/main/langref/compile-time/).
+For more advanced topics, see the language reference sections on [iterators](/docs/stable/langref/iterators/), [record builders](/docs/stable/langref/records/), [static dispatch](/docs/stable/langref/static-dispatch/), and [compile-time evaluation](/docs/stable/langref/compile-time/).

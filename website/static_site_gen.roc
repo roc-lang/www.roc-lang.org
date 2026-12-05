@@ -146,6 +146,8 @@ view_head = |page_path_str| {
 			social_meta("og:image:height", "630"),
 			social_meta("og:image:alt", "The Roc logo, a purple origami bird, next to the name Roc and the tagline: a fast, friendly, functional language."),
 			Html.meta([name("twitter:card"), content("summary_large_image")]),
+			# The site is also served at roc-lang.org.
+			Html.link([rel("canonical"), href(page_url(page_path_str))]),
 			Html.link([rel("icon"), href("/favicon.svg")]),
 			Html.link([rel("stylesheet"), href("/site.css")]),
 			Html.link([rel("stylesheet"), href("/site-header.css")]),
@@ -236,7 +238,7 @@ view_navbar = |page_path_str| {
 							nav_link("/install", "Install", page_path_str.starts_with("/install/")),
 							nav_link("/examples", "Examples", page_path_str.starts_with("/examples/")),
 							nav_link("/community", "Community", page_path_str == "/community.html"),
-							nav_link("/docs/main/", "Docs", Bool.False),
+							nav_link("/docs/stable/", "Docs", Bool.False),
 							nav_link("/donate", "Donate", page_path_str == "/donate.html"),
 						],
 					),

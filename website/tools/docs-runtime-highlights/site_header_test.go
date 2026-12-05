@@ -23,10 +23,10 @@ func TestSiteHeaderPreservesDocsAndIsIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	headerDoc, _ := html.Parse(strings.NewReader(`<header id="top-bar"><nav aria-label="primary"><a href="/">Roc</a><a href="/community" aria-current="page">Community</a><a href="/docs/main/">Docs</a></nav></header>`))
+	headerDoc, _ := html.Parse(strings.NewReader(`<header id="top-bar"><nav aria-label="primary"><a href="/">Roc</a><a href="/community" aria-current="page">Community</a><a href="/docs/stable/">Docs</a></nav></header>`))
 	header := findID(headerDoc, "top-bar")
 	sidebar, main, search := findID(doc, "sidebar-nav"), findElement(doc, "main"), findID(doc, "module-search-form")
-	if !applySiteHeader(doc, header) {
+	if !applySiteHeader(doc, header, "/docs/stable/") {
 		t.Fatal("header was not applied")
 	}
 	if findID(doc, "sidebar-nav") != sidebar || findElement(doc, "main") != main || findID(doc, "module-search-form") != search {
@@ -53,14 +53,17 @@ func TestSiteHeaderPreservesDocsAndIsIdempotent(t *testing.T) {
 	if links.FirstChild != findID(doc, "getting-started-link").Parent {
 		t.Fatal("Getting Started is not the first sidebar entry")
 	}
+	if attr(findID(doc, "getting-started-link"), "href") != "/docs/stable/" || !strings.Contains(renderTest(t, doc), `href="/docs/stable/langref/"`) {
+		t.Fatal("docs links do not use the processed version")
+	}
 	first := renderTest(t, doc)
-	if strings.Contains(first, `<a href="/community" aria-current="page">`) || !strings.Contains(first, `<a href="/docs/main/" aria-current="page">Docs</a>`) {
+	if strings.Contains(first, `<a href="/community" aria-current="page">`) || !strings.Contains(first, `<a href="/docs/stable/" aria-current="page">Docs</a>`) {
 		t.Fatal("Docs is not the current header link")
 	}
 	if !strings.Contains(first, `<a class="menu-toggle menu-toggle-nojs" href="#sidebar-nav" aria-label="Open sidebar"><svg></svg></a>`) || !strings.Contains(first, `<nav id="sidebar-nav"><a class="sidebar-close" href="#module-search-form">Close</a>`) || strings.Contains(first, "noscript") {
 		t.Fatal("missing the sidebar links for visitors without JS")
 	}
-	applySiteHeader(doc, header)
+	applySiteHeader(doc, header, "/docs/stable/")
 	if second := renderTest(t, doc); second != first {
 		t.Fatal("not idempotent")
 	}
@@ -69,9 +72,17 @@ func TestSiteHeaderPreservesDocsAndIsIdempotent(t *testing.T) {
 	}
 	// Refreshing the website header must update already-generated docs.
 	findElement(header, "a").FirstChild.Data = "Updated"
-	applySiteHeader(doc, header)
+	applySiteHeader(doc, header, "/docs/stable/")
 	if !strings.Contains(renderTest(t, doc), ">Updated</a>") {
 		t.Fatal("stale header")
+	}
+}
+
+func TestDocsBaseFollowsVersionDirectory(t *testing.T) {
+	for root, want := range map[string]string{"../../build/docs/main": "/docs/main/", "build/docs/0.1.0/": "/docs/0.1.0/"} {
+		if got := docsBase(root); got != want {
+			t.Fatalf("docsBase(%q) = %q, want %q", root, got, want)
+		}
 	}
 }
 
@@ -81,7 +92,7 @@ func TestProcessingWithoutSiteHeaderPreservesPackageBranding(t *testing.T) {
 	if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := processHTML(path, nil); err != nil {
+	if err := processHTML(path, nil, "/docs/main/"); err != nil {
 		t.Fatal(err)
 	}
 	out, err := os.ReadFile(path)
@@ -102,14 +113,14 @@ func TestBuiltinTypesPage(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "index.html"), []byte(src), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeBuiltinTypesPage(root); err != nil {
+	if err := writeBuiltinTypesPage(root, "/docs/stable/"); err != nil {
 		t.Fatal(err)
 	}
 	output, err := os.ReadFile(filepath.Join(root, "builtin-types", "index.html"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`<h1>Builtin Types</h1>`, `src="/docs/main/search.js"`, `href="/docs/main/Str/"`, "<!--!\x00-->", "<!--!\x1e-->"} {
+	for _, want := range []string{`<h1>Builtin Types</h1>`, `src="/docs/stable/search.js"`, `href="/docs/stable/Str/"`, "<!--!\x00-->", "<!--!\x1e-->"} {
 		if !strings.Contains(string(output), want) {
 			t.Fatalf("missing %q", want)
 		}

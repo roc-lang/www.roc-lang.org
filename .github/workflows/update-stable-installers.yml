@@ -3,7 +3,7 @@ name: Update stable installers
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 6 * * *'
 
 concurrency: update-stable-installers
 permissions: {}
@@ -35,14 +35,17 @@ jobs:
         with:
           branch: update-stable-installers
           title: Install Roc ${{ steps.release.outputs.version }} by default
-          commit-message: Pin the Roc installers to ${{ steps.release.outputs.version }}
+          commit-message: Pin the Roc installers and stable docs to ${{ steps.release.outputs.version }}
           body: |
             Update both installer pins and all five SHA-256 checksums to match the
-            [published Roc release](https://github.com/roc-lang/roc/releases/tag/${{ steps.release.outputs.version }}).
-            The install page picks up the new default when the website is rebuilt.
+            [published Roc release](https://github.com/roc-lang/roc/releases/tag/${{ steps.release.outputs.version }}),
+            and add it to `website/stable-releases.txt`. Once the website is rebuilt,
+            the install page uses the new default, its docs are published at
+            `/docs/${{ steps.release.outputs.version }}/`, and `/docs/stable/` shows them.
           add-paths: |
             website/public/install_roc.sh
             website/public/install_roc.ps1
+            website/stable-releases.txt
 
       # Token-created PRs need an explicit CI dispatch. Also retry a missed dispatch
       # on the next run without restarting CI for an unchanged pull request.

@@ -73,3 +73,20 @@ class InstallerPinTests(unittest.TestCase):
         self.ps1.write_text(self.ps1.read_text().replace("0.1.0_RC1", "0.1.1"))
         with self.assertRaisesRegex(ValueError, "newer installer pin"):
             self.update()
+
+
+class StableReleasesListTests(unittest.TestCase):
+    def test_appends_a_new_release_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            releases = Path(directory) / "stable-releases.txt"
+            releases.write_text("# Stable releases\n0.1.0\n")
+            self.assertTrue(updater.add_stable_release("0.2.0", releases))
+            self.assertFalse(updater.add_stable_release("0.2.0", releases))
+            self.assertFalse(updater.add_stable_release("0.1.0", releases))
+            self.assertEqual(releases.read_text(), "# Stable releases\n0.1.0\n0.2.0\n")
+
+    def test_checked_in_list_ends_with_the_installer_pin(self):
+        lines = updater.STABLE_RELEASES_PATH.read_text().splitlines()
+        releases = [line for line in lines if line.strip() and not line.startswith("#")]
+        pin = re.search(r'^VERSION="([^"]+)"$', Path(updater.SH_PATH).read_text(), re.M)[1]
+        self.assertEqual(releases[-1], pin)

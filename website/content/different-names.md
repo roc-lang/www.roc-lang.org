@@ -15,7 +15,7 @@ To help with this, here are some Roc operations along with some names found in o
     </thead>
     <tbody id="different-names-body">
         <tr>
-            <td><a href="/docs/main/List#fold">List.fold</a></td>
+            <td><a href="/docs/stable/List#fold">List.fold</a></td>
             <td>
                 <ul>
                     <li>foldl</li>
@@ -33,7 +33,7 @@ To help with this, here are some Roc operations along with some names found in o
             </td>
         </tr>
         <tr>
-            <td><a href="/docs/main/List#fold_rev">List.fold_rev</a></td>
+            <td><a href="/docs/stable/List#fold_rev">List.fold_rev</a></td>
             <td>
                 <ul>
                     <li>foldr</li>
@@ -47,7 +47,7 @@ To help with this, here are some Roc operations along with some names found in o
             </td>
         </tr>
         <tr>
-            <td><a href="/docs/main/List#first">List.first</a></td>
+            <td><a href="/docs/stable/List#first">List.first</a></td>
             <td>
                 <ul>
                     <li>head</li>
@@ -57,7 +57,7 @@ To help with this, here are some Roc operations along with some names found in o
             </td>
         </tr>
         <tr>
-            <td><a href="/docs/main/List#keep_if">List.keep_if</a></td>
+            <td><a href="/docs/stable/List#keep_if">List.keep_if</a></td>
             <td>
                 <ul>
                     <li>filter</li>
@@ -68,7 +68,7 @@ To help with this, here are some Roc operations along with some names found in o
             </td>
         </tr>
         <tr>
-            <td><a href="/docs/main/List#drop_if">List.drop_if</a></td>
+            <td><a href="/docs/stable/List#drop_if">List.drop_if</a></td>
             <td>
                 <ul>
                     <li>reject</li>
@@ -78,7 +78,7 @@ To help with this, here are some Roc operations along with some names found in o
             </td>
         </tr>
         <tr>
-            <td><a href="/docs/main/langref/operators#-unwrap-if-ok-early-return-if-err">?</a></td>
+            <td><a href="/docs/stable/langref/operators#-unwrap-if-ok-early-return-if-err">?</a></td>
             <td>
                 <ul>
                     <li>bind</li>
@@ -90,7 +90,7 @@ To help with this, here are some Roc operations along with some names found in o
             </td>
         </tr>
         <tr>
-            <td><a href="/docs/main/List#map2">List.map2(x, y, |a, b| (a, b))</a></td>
+            <td><a href="/docs/stable/List#map2">List.map2(x, y, |a, b| (a, b))</a></td>
             <td>
                 <ul>
                     <li>zip</li>

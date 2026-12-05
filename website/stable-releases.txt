@@ -1,0 +1,4 @@
+# Stable Roc releases, oldest first. Each one's docs are published at
+# /docs/<version>/, and the last one's also at /docs/stable/. The Update stable
+# installers workflow appends new releases.
+0.1.0

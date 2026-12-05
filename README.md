@@ -91,10 +91,38 @@ Preview the result with:
 python3 serve.py build 8080
 ```
 
+## Documentation versions
+
+The builtin docs are published per version:
+
+- `/docs/stable/` and `/docs/<version>/` (e.g. `/docs/0.1.0/`): the docs of each
+  release listed in `website/stable-releases.txt`; `/docs/stable/` shows the last
+  one. Stable releases don't ship `docs.tar.gz`, so the build downloads each
+  release's compiler and source and generates them, caching the result in
+  `website/.cache/docs/<version>`.
+- `/docs/main/`: generated with the compiler pinned in `build_website.roc`.
+- `/docs/alpha3/` and `/docs/alpha4/`: downloaded from those releases.
+
+The website links to `/docs/stable/`. `website/docs_versions.py` gives every
+docs page with a counterpart in `/docs/stable/` a canonical link to it, so search
+engines send visitors there whichever version they indexed. It marks alpha pages
+without a counterpart `noindex`, adds a banner linking to the stable docs on
+every page of the other versions, and writes `sitemap.xml`. The
+**Update stable installers** workflow appends each new stable release to
+`website/stable-releases.txt`, so merging its PR also publishes that release's
+docs and moves `/docs/stable/` to it.
+
+Check the script with:
+
+```sh
+python3 -m unittest discover -s ci_scripts -p 'test_docs_versions.py'
+```
+
 ## Generated documentation header
 
-The website build adds its shared navigation header to `build/docs/main` after
-both the website and compiler documentation have been generated. The
+The website build adds its shared navigation header to `build/docs/main` and to
+the docs of every stable release after both the website and compiler
+documentation have been generated. The
 `docs-runtime-highlights` post-processor copies the header from the generated
 `community.html`, so navigation links have a single source in `static_site_gen.roc`.
 `site-header.css` is shared with ordinary website pages; `docs-site.css` and
@@ -116,11 +144,12 @@ go -C website/tools/docs-runtime-highlights test ./...
 
 ## Stable installer releases
 
-The **Update stable installers** workflow checks `roc-lang/roc` hourly. Use **Run workflow**
+The **Update stable installers** workflow checks `roc-lang/roc` daily. Use **Run workflow**
 to check immediately after publishing a release. It opens or refreshes one PR with both
-installer version pins and the SHA-256 digests for all five supported archives. CI runs
-the installers on Linux, macOS, and Windows. Merging the PR promotes the release on the
-next website build.
+installer version pins, the SHA-256 digests for all five supported archives, and the
+release added to `website/stable-releases.txt`. CI runs the installers on Linux, macOS,
+and Windows. Merging the PR promotes the release, installers and docs, on the next
+website build.
 
 ## Browser compiler updates
 
@@ -176,7 +205,7 @@ the contents list, and make links to this website relative.
 
 With a compiler that generates `search-index.html`, full and cached website builds
 add every enabled example's title, description, Markdown, and Roc source to the
-“Guides & examples” search category. Results link to the published README page.
+“Guides & examples” search category of `/docs/main/` and of every stable release. Results link to the published README page.
 The generated FAQ is also indexed, with question and subsection headings linking
 to their anchors. FAQ results use full-page navigation, like examples.
 Disabled examples are excluded. Missing source or destination pages fail indexing.

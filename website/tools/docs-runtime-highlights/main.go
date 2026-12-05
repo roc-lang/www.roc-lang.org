@@ -43,6 +43,7 @@ func main() {
 		}
 	}
 	root := os.Args[1]
+	base := docsBase(root)
 	if err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -50,20 +51,20 @@ func main() {
 		if entry.IsDir() || !strings.HasSuffix(path, ".html") {
 			return nil
 		}
-		return processHTML(path, header)
+		return processHTML(path, header, base)
 	}); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	if header != nil {
-		if err := writeBuiltinTypesPage(root); err != nil {
+		if err := writeBuiltinTypesPage(root, base); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 	}
 }
 
-func processHTML(path string, header *html.Node) error {
+func processHTML(path string, header *html.Node, base string) error {
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -75,7 +76,7 @@ func processHTML(path string, header *html.Node) error {
 	}
 
 	changed := addCompilerScript(doc)
-	if header != nil && applySiteHeader(doc, header) {
+	if header != nil && applySiteHeader(doc, header, base) {
 		changed = true
 	}
 	if flattenGeneratedHighlights(doc) {
