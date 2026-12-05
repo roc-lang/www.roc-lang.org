@@ -26,18 +26,17 @@ jobs:
       - name: do spell check with typos-cli 1.34.0
         run: typos
 
-      - name: Read pinned Roc nightly
+      - name: Read pinned Roc version
         id: roc-version
         shell: bash
         run: |
-          nightly_tag="$(sed -n 's/^[[:space:]]*roc: "\([^"]*\)",$/\1/p' website/build_website.roc)"
-          printf 'nightly-tag=%s\n' "$nightly_tag" >> "$GITHUB_OUTPUT"
+          roc_version="$(sed -n 's/^[[:space:]]*roc: "\([^"]*\)",$/\1/p' website/build_website.roc)"
+          printf 'roc-version=%s\n' "$roc_version" >> "$GITHUB_OUTPUT"
 
       - name: Install pinned Roc compiler
-        uses: roc-lang/setup-roc@e81ba5825caa1544545c783d4a02ae3155b5ab02
+        uses: roc-lang/setup-roc@19c9da4f0158ca74c4ac27d8999c17b5c2739cbf
         with:
-          version: nightly-new-compiler
-          nightly-tag: ${{ steps.roc-version.outputs.nightly-tag }}
+          version: ${{ steps.roc-version.outputs.roc-version }}
 
       - uses: actions/setup-node@v4
         with:
