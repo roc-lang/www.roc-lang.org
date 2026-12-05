@@ -368,7 +368,7 @@ We did two things here:
 - We introduced a _local def_ named `sum`, and set it equal to `num1 + num2`. Because we defined `sum` inside `add_and_stringify`, it's _local_ to that scope and can't be accessed outside that function.
 - We added an `if`/`else` conditional to return either `""` or `U8.to_str(sum)` depending on whether `sum` equals zero.
 
-> Note: You can combine conditions with `and` and `or`, and negate them with `!`, for example: `if foo == 1 or !(bar > 5 and bar < 10) ...`.
+> Note: You can combine conditions with `and` and `or`, and negate them with `!`, for example: `if foo == 1 and !(bar < 5 or bar > 10) ...`.
 
 
 Because `if`/`else` is an expression which evaluates to a value, and since a value can only have one type, both branches must have the same type. For example, if the first branch evaluates to a string, then the second branch must also evaluate to a string.
