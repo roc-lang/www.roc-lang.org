@@ -419,6 +419,8 @@ generate_stable_docs! = |version, output_dir| {
 	src_dir = "${release_dir}/source"
 	search_config = "${src_dir}/docs/search.tsv"
 	search_args = if path(search_config).is_file!()? {
+		# The 0.1.0 search.tsv points at a stale anchor for the `!` operator heading.
+		replace_all_in_file!(search_config, "#-not\t", "#-boolnot\t")?
 		["--search-config=${search_config}"]
 	} else {
 		[]
