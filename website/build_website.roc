@@ -374,43 +374,68 @@ copy_stable_docs! = |releases|
 		}
 	}
 
-# Stable releases don't ship docs.tar.gz, so generate them with the release's own
-# compiler and source.
+# Stable releases don't ship docs.tar.gz. Download the archive uploaded to this
+# repository's docs-<version> release, or else generate the docs with the
+# release's own compiler and source.
 ensure_stable_docs_generated! : Str => Try({}, _)
 ensure_stable_docs_generated! = |version| {
 	output_dir = ".cache/docs/${version}"
 	if path(output_dir).is_dir!()? {
 		Ok({})
 	} else {
-		release_dir = ".cache/roc-${version}"
-		compiler_archive = "roc-${detect_platform!()?}-${version}.tar.gz"
-		download_release_archive!(version, compiler_archive, "${release_dir}/compiler")?
-		download_release_archive!(version, "roc-source-${version}.tar.gz", "${release_dir}/source")?
-
-		tmp_dir = "${output_dir}.tmp"
-		path(tmp_dir).delete_all!() ?? {}
-		roc_bin = "${release_dir}/compiler/roc"
-		src_dir = "${release_dir}/source"
-		search_config = "${src_dir}/docs/search.tsv"
-		search_args = if path(search_config).is_file!()? {
-			["--search-config=${search_config}"]
-		} else {
-			[]
-		}
-		match run_builtins_docs!(roc_bin, src_dir, tmp_dir, search_args) {
-			Ok({}) => {}
-			Err(_) if !search_args.is_empty() => {
-				# A release's search config can name an anchor its own docs lack.
-				Stdout.line!("Generating Roc ${version} docs without its curated search terms.")?
-				path(tmp_dir).delete_all!() ?? {}
-				run_builtins_docs!(roc_bin, src_dir, tmp_dir, [])?
+		match download_stable_docs!(version, output_dir) {
+			Ok({}) => Ok({})
+			Err(_) => {
+				Stdout.line!("No uploaded docs archive for Roc ${version}; generating the docs.")?
+				generate_stable_docs!(version, output_dir)
 			}
-			Err(err) => Err(err)?
 		}
-		path(tmp_dir).rename!(path(output_dir))?
-		path(release_dir).delete_all!() ?? {}
-		Ok({})
 	}
+}
+
+download_stable_docs! : Str, Str => Try({}, _)
+download_stable_docs! = |version, output_dir| {
+	tarfile = ".cache/docs-${version}.tar.gz"
+	tmp_dir = "${output_dir}.tmp"
+	path(tarfile).delete!() ?? {}
+	path(tmp_dir).delete_all!() ?? {}
+	run!("curl", ["-fsSL", "-o", tarfile, "https://github.com/roc-lang/www.roc-lang.org/releases/download/docs-${version}/docs-${version}.tar.gz"])?
+	path(tmp_dir).create_all!()?
+	run!("tar", ["-xzf", tarfile, "-C", tmp_dir, "--strip-components=1"])?
+	path(tarfile).delete!()?
+	path(tmp_dir).rename!(path(output_dir))
+}
+
+generate_stable_docs! : Str, Str => Try({}, _)
+generate_stable_docs! = |version, output_dir| {
+	release_dir = ".cache/roc-${version}"
+	compiler_archive = "roc-${detect_platform!()?}-${version}.tar.gz"
+	download_release_archive!(version, compiler_archive, "${release_dir}/compiler")?
+	download_release_archive!(version, "roc-source-${version}.tar.gz", "${release_dir}/source")?
+
+	tmp_dir = "${output_dir}.tmp"
+	path(tmp_dir).delete_all!() ?? {}
+	roc_bin = "${release_dir}/compiler/roc"
+	src_dir = "${release_dir}/source"
+	search_config = "${src_dir}/docs/search.tsv"
+	search_args = if path(search_config).is_file!()? {
+		["--search-config=${search_config}"]
+	} else {
+		[]
+	}
+	match run_builtins_docs!(roc_bin, src_dir, tmp_dir, search_args) {
+		Ok({}) => {}
+		Err(_) if !search_args.is_empty() => {
+			# A release's search config can name an anchor its own docs lack.
+			Stdout.line!("Generating Roc ${version} docs without its curated search terms.")?
+			path(tmp_dir).delete_all!() ?? {}
+			run_builtins_docs!(roc_bin, src_dir, tmp_dir, [])?
+		}
+		Err(err) => Err(err)?
+	}
+	path(tmp_dir).rename!(path(output_dir))?
+	path(release_dir).delete_all!() ?? {}
+	Ok({})
 }
 
 download_release_archive! : Str, Str, Str => Try({}, _)

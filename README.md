@@ -97,8 +97,10 @@ The builtin docs are published per version:
 
 - `/docs/stable/` and `/docs/<version>/` (e.g. `/docs/0.1.0/`): the docs of each
   release listed in `website/stable-releases.txt`; `/docs/stable/` shows the last
-  one. Stable releases don't ship `docs.tar.gz`, so the build downloads each
-  release's compiler and source and generates them, caching the result in
+  one. Stable releases don't ship `docs.tar.gz`, so the build downloads
+  `docs-<version>.tar.gz` from this repository's `docs-<version>` release. If
+  that release doesn't exist, the build generates the docs with the release's
+  own compiler and source (about 120 MB of downloads), caching the result in
   `website/.cache/docs/<version>`.
 - `/docs/main/`: generated with the compiler pinned in `build_website.roc`.
 - `/docs/alpha3/` and `/docs/alpha4/`: downloaded from those releases.
@@ -117,6 +119,21 @@ Check the script with:
 ```sh
 python3 -m unittest discover -s ci_scripts -p 'test_docs_versions.py'
 ```
+
+To spare deploys from generating a new release's docs, upload them once by hand
+after a local build has generated them:
+
+```sh
+cd website/.cache/docs
+version=0.2.0
+cp -R "$version" "/tmp/docs-$version"
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -czf "/tmp/docs-$version.tar.gz" -C /tmp "docs-$version"
+gh release create "docs-$version" "/tmp/docs-$version.tar.gz" --latest=false \
+  --title "Roc $version docs" --notes "Generated builtin docs for Roc $version, used by the website build."
+```
+
+The archive must contain a single top-level directory holding the docs.
+Drop `--no-mac-metadata` on Linux.
 
 ## Generated documentation header
 
