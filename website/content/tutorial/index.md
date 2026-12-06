@@ -25,6 +25,10 @@ If you get stuck, friendly people will be happy to help if you open a topic in [
 - [Types](#types)
 - [Nominal types](#nominal-types)
 - [Type modules](#modules)
+- [How to make and import packages](#packages)
+- [Importing files](#importing-files)
+- [Side effects](#side-effects)
+- [Platforms](#platforms)
 - [Crashing and debugging](#crashing)
 - [Other useful commands](#useful-commands)
 - [Additional resources](#additional-resources)
@@ -363,6 +367,9 @@ We did two things here:
 
 - We introduced a _local def_ named `sum`, and set it equal to `num1 + num2`. Because we defined `sum` inside `add_and_stringify`, it's _local_ to that scope and can't be accessed outside that function.
 - We added an `if`/`else` conditional to return either `""` or `U8.to_str(sum)` depending on whether `sum` equals zero.
+
+> Note: You can combine conditions with `and` and `or`, and negate them with `!`, for example: `if foo == 1 and !(bar < 5 or bar > 10) ...`.
+
 
 Because `if`/`else` is an expression which evaluates to a value, and since a value can only have one type, both branches must have the same type. For example, if the first branch evaluates to a string, then the second branch must also evaluate to a string.
 
@@ -1656,9 +1663,22 @@ main! = |args| {
 
 > Note: You might wonder why the app header isn't in a separate configuration file, such as `roc.toml` or `roc.ini`, like in most other languages: making it part of the app module makes it easy to write and deploy single-file apps easily, even if they have package dependencies.
 
-So far, our programs have only performed computations and printed strings. That's good, but what if you want to do more things, like read a file or access the network? For this, we must discuss _side effects_ and _platforms_.
+## Importing files {#importing-files}
 
-## Side effects
+The `import` keyword can also be used to import a file's contents as a `Str`. Try saving a text file as `foo.txt` next to your Roc file, then write:
+
+<!-- roc-tutorial: {"id":"import-text-file","mode":"fragment"} -->
+```roc
+import "foo.txt" as my_foo : Str
+```
+
+The contents are embedded at compile time: it's as if you had written `my_foo = "..."` with the content of the file. This means that the file isn't needed when the program runs.
+
+> Note: Use `List(U8)` instead of `Str` to import binary data.
+
+So far, our programs have only performed computations and printed strings. That's good, but what if you want to do more things, like read a file at runtime or access the network? For this, we must discuss _side effects_ and _platforms_.
+
+## Side effects {#side-effects}
 
 A side effect is anything a function does other than computing its return value from its arguments. Common examples include:
 
@@ -1692,7 +1712,7 @@ main! : List(Str) => Try(_, [Exit(I8)])
 
 You might be wondering what effectful functions are available? Well, this depends on the platform.
 
-## Platforms
+## Platforms {#platforms}
 
 Roc is unique in the way it cleanly separates the program's logic from its side-effects. Every Roc program has two parts:
 
@@ -1841,6 +1861,15 @@ You can format a single file, for example `roc fmt main.roc`, or all of the `.ro
 
 `roc check` checks the code without running the application.
 
+`roc build` creates an executable that you can run without Roc:
+
+```sh
+roc build main.roc
+./main
+```
+
+On Windows, run `.\main.exe` instead.
+
 ## Additional resources {#additional-resources}
 
 You've completed the tutorial, well done!
@@ -1848,7 +1877,7 @@ You've completed the tutorial, well done!
 For more, check out:
 
 - [Roc's standard library and language documentation](/docs/stable/)
-- [Examples](/examples/)
+- [Examples](/examples/), including [dictionaries](/examples/BasicDict/README.html) (key-value pairs) and [sets](/examples/Sets/README.html) (unique values)
 - [Language reference](/docs/stable/langref/)
 - [The source code for all builtin functions](https://github.com/roc-lang/roc/blob/main/src/build/roc/Builtin.roc)
 - [A single file demonstrating Roc syntax](/examples/AllSyntax/README.html)

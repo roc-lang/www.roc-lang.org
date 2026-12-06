@@ -2,4 +2,4 @@
 
 See `README.md` for build and preview commands.
 
-This repository uses the new Zig-based Roc compiler pinned in `website/build_website.roc` (the `roc:` field in the app header and the `roc_version` constant).
+Follow best practices for accessibility, UX design, CSS etc. We want graceful degradation of the website for browsers where JS is disabled.
