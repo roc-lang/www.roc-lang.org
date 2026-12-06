@@ -405,6 +405,10 @@ generate_builtins_docs! = |compiler| {
 	path("docs/langref").create_all!()?
 	run!("cp", ["-R", "${compiler.src_dir}/docs/langref/.", "docs/langref"])?
 	search_config = "${compiler.src_dir}/docs/search.tsv"
+	# The 0.1.0 search.tsv points at a stale anchor for the `!` operator heading.
+	if compiler.managed and path(search_config).is_file!()? {
+		replace_all_in_file!(search_config, "#-not\t", "#-boolnot\t")?
+	} else {}
 	search_args = if path(search_config).is_file!()? {
 		["--search-config=${search_config}"]
 	} else {
