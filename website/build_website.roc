@@ -1,6 +1,6 @@
 app [main!] {
 	pf: platform "https://github.com/roc-lang/basic-cli/releases/download/0.28.1/7brgwR8YUqfeGrkdfF1V4GPPN7DnP7ftqub9KcrTEZtr.tar.zst",
-	roc: "nightly-2026-11-15-f25da45",
+	roc: "0.1.0",
 }
 
 import pf.Cmd
@@ -405,6 +405,10 @@ generate_builtins_docs! = |compiler| {
 	path("docs/langref").create_all!()?
 	run!("cp", ["-R", "${compiler.src_dir}/docs/langref/.", "docs/langref"])?
 	search_config = "${compiler.src_dir}/docs/search.tsv"
+	# The 0.1.0 search.tsv points at a stale anchor for the `!` operator heading.
+	if compiler.managed and path(search_config).is_file!()? {
+		replace_all_in_file!(search_config, "#-not\t", "#-boolnot\t")?
+	} else {}
 	search_args = if path(search_config).is_file!()? {
 		["--search-config=${search_config}"]
 	} else {
@@ -429,13 +433,24 @@ ensure_pinned_compiler_downloaded! = |compiler| {
 		Ok({})
 	} else {
 		target_platform = detect_platform!()?
+		is_nightly = compiler.version.starts_with("nightly-")
 		version_suffix =
 			match compiler.version.split_first("nightly-") {
 				Ok({ before: _, after }) => after
 				Err(_) => compiler.version
 			}
-		asset_name = "roc_nightly-${target_platform}-${version_suffix}.tar.gz"
-		download_url = "https://github.com/roc-lang/nightlies/releases/download/${compiler.version}/${asset_name}"
+		asset_name =
+			if is_nightly {
+				"roc_nightly-${target_platform}-${version_suffix}.tar.gz"
+			} else {
+				"roc-${target_platform}-${version_suffix}.tar.gz"
+			}
+		download_url =
+			if is_nightly {
+				"https://github.com/roc-lang/nightlies/releases/download/${compiler.version}/${asset_name}"
+			} else {
+				"https://github.com/roc-lang/roc/releases/download/${compiler.version}/${asset_name}"
+			}
 		tarfile = ".cache/${asset_name}"
 		compiler_dir = ".cache/${compiler.version}"
 
@@ -456,11 +471,19 @@ ensure_roc_source_at_compiler_commit! = |compiler| {
 	if path(langref_path).is_dir!()? {
 		Ok({})
 	} else {
-		commit = compiler_commit_sha!(compiler.bin)?
-		tarfile = ".cache/roc-src-${commit}.tar.gz"
+		is_nightly = compiler.version.starts_with("nightly-")
+		source_id =
+			if is_nightly { compiler_commit_sha!(compiler.bin)? } else { compiler.version }
+		source_url =
+			if is_nightly {
+				"https://github.com/roc-lang/roc/archive/${source_id}.tar.gz"
+			} else {
+				"https://github.com/roc-lang/roc/releases/download/${source_id}/roc-source-${source_id}.tar.gz"
+			}
+		tarfile = ".cache/roc-src-${source_id}.tar.gz"
 		path(tarfile).delete!() ?? {}
 		path(compiler.src_dir).delete_all!() ?? {}
-		run!("curl", ["-fsSL", "-o", tarfile, "https://github.com/roc-lang/roc/archive/${commit}.tar.gz"])?
+		run!("curl", ["-fsSL", "-o", tarfile, source_url])?
 		path(compiler.src_dir).create_all!()?
 		run!("tar", ["-xzf", tarfile, "-C", compiler.src_dir, "--strip-components=1"])?
 		path(tarfile).delete!()?
