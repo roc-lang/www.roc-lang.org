@@ -10,7 +10,7 @@ like `roc: "nightly-..."`) and is validated with that version; the website's com
 is used when the pins match, otherwise the pinned version is downloaded.
 
 The build requires Node.js 24 (see `.node-version`), `bash`, `curl`, `python3`,
-`tar`, `unzip`, and standard Unix file tools.
+`tar`, `unzip`, `patch`, and standard Unix file tools.
 
 Build with:
 
@@ -184,6 +184,11 @@ When the compiler source provides `docs/search.tsv`, the build also passes it to
 the generator to include curated operators and aliases.
 The website owns this integration; the compiler has no dependency on its content.
 Older compilers without prose search print a notice and retain their API search.
+
+For Roc 0.1.0, the website build applies `website/tools/docs-search-0.1.0.patch`
+to the generated search scripts. It normalizes documentation text when the search
+index loads and lets multiple sections render in one animation frame. When
+updating the compiler pin, check whether its docs generator includes both changes.
 
 To refresh the index after generating the example pages:
 
