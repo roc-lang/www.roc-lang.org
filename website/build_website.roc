@@ -23,6 +23,10 @@ docs_search_patch = "tools/docs-search-0.1.0.patch"
 
 latest_stable_tag = "alpha4-rolling"
 
+# Stable releases whose docs are published at /docs/<version>/; the last one is
+# also published at /docs/stable/, the canonical URL of every docs version.
+stable_releases_path = "stable-releases.txt"
+
 binaryen_version = "version_130"
 
 binaryen_dir = ".cache/binaryen-version_130"
@@ -99,8 +103,7 @@ full_clean_build! = |compiler| {
 	ensure_repl_present!()?
 	ensure_builtins_present!(compiler)?
 	generate_site!(compiler.bin)?
-	patch_builtins_html!()?
-	index_website_search!()?
+	finish_docs!()?
 	path(".cache").create_all!() ?? {}
 	write_cache_millis!(cache_marker_path)?
 
@@ -148,20 +151,52 @@ build_with_cache! = |compiler| {
 		Stdout.line!("No content, public asset, generator, or docs build changes detected.")?
 	}
 
-	patch_builtins_html!()?
-	index_website_search!()?
+	finish_docs!()?
 	optimize_compiler_wasm!()?
 
 	Ok({})
 }
 
-index_website_search! : () => Try({}, _)
-index_website_search! = || {
-	if path("build/docs/main/search-index.html").is_file!()? {
-		run!("python3", ["examples.py", "search", "examples.json", "content/examples", "build/examples", "build/docs/main/search-index.html"])?
-		run!("python3", ["search.py", "build/faq.html", "build/docs/main/search-index.html"])
+# Adds the website's header, search content, and version markers to the builtin
+# docs of main and of every stable release.
+finish_docs! : () => Try({}, _)
+finish_docs! = || {
+	releases = read_stable_releases!()?
+	latest = releases.last()?
+	patch_docs_dirs!(["main"].concat(releases).concat(["stable"]), latest)?
+	run!("python3", ["docs_versions.py", "build", latest])
+}
+
+patch_docs_dirs! : List(Str), Str => Try({}, _)
+patch_docs_dirs! = |directories, latest|
+	match directories {
+		[] => Ok({})
+		[first, .. as rest] => {
+			release = if first == "stable" { latest } else { first }
+			patch_builtins_html!("build/docs/${first}", release)?
+			index_website_search!("build/docs/${first}/search-index.html")?
+			patch_docs_dirs!(rest, latest)
+		}
+	}
+
+index_website_search! : Str => Try({}, _)
+index_website_search! = |index_path| {
+	if path(index_path).is_file!()? {
+		run!("python3", ["examples.py", "search", "examples.json", "content/examples", "build/examples", index_path])?
+		run!("python3", ["search.py", "build/faq.html", index_path])
 	} else {
-		Stdout.line!("Website search requires a compiler with prose-search support; this compiler's docs only search API names.")
+		Stdout.line!("Website search requires a compiler with prose-search support; ${index_path} only searches API names.")
+	}
+}
+
+read_stable_releases! : () => Try(List(Str), _)
+read_stable_releases! = || {
+	lines = path(stable_releases_path).read_utf8!()?.split_on("\n").map(|line| line.trim())
+	releases = lines.keep_if(|line| !line.is_empty() and !line.starts_with("#"))
+	if releases.is_empty() {
+		Err(NoStableReleases(stable_releases_path))
+	} else {
+		Ok(releases)
 	}
 }
 
@@ -299,6 +334,11 @@ ensure_builtins_present! = |compiler| {
 	path("build/docs").create_all!() ?? {}
 	ensure_release_docs!("alpha3", "alpha3-rolling")?
 	ensure_release_docs!("alpha4", "alpha4-rolling")?
+	releases = read_stable_releases!()?
+	copy_stable_docs!(releases)?
+	latest = releases.last()?
+	path("build/docs/stable").delete_all!() ?? {}
+	run!("cp", ["-R", "build/docs/${latest}", "build/docs/stable"])?
 
 	if path("build/docs/main").is_dir!()? {
 		Ok({})
@@ -321,6 +361,99 @@ ensure_release_docs! = |directory, release_tag| {
 		path(tarfile).delete!()?
 		Ok({})
 	}
+}
+
+# Pristine generated docs stay in .cache; each build patches a fresh copy.
+copy_stable_docs! : List(Str) => Try({}, _)
+copy_stable_docs! = |releases|
+	match releases {
+		[] => Ok({})
+		[version, .. as rest] => {
+			ensure_stable_docs_generated!(version)?
+			path("build/docs/${version}").delete_all!() ?? {}
+			run!("cp", ["-R", ".cache/docs/${version}", "build/docs/${version}"])?
+			if version == "0.1.0" {
+				patch_docs_search!("build/docs/${version}")?
+			} else {}
+			copy_stable_docs!(rest)
+		}
+	}
+
+# Stable releases don't ship docs.tar.gz. Download the archive uploaded to this
+# repository's docs-<version> release, or else generate the docs with the
+# release's own compiler and source.
+ensure_stable_docs_generated! : Str => Try({}, _)
+ensure_stable_docs_generated! = |version| {
+	output_dir = ".cache/docs/${version}"
+	if path(output_dir).is_dir!()? {
+		Ok({})
+	} else {
+		match download_stable_docs!(version, output_dir) {
+			Ok({}) => Ok({})
+			Err(_) => {
+				Stdout.line!("No uploaded docs archive for Roc ${version}; generating the docs.")?
+				generate_stable_docs!(version, output_dir)
+			}
+		}
+	}
+}
+
+download_stable_docs! : Str, Str => Try({}, _)
+download_stable_docs! = |version, output_dir| {
+	tarfile = ".cache/docs-${version}.tar.gz"
+	tmp_dir = "${output_dir}.tmp"
+	path(tarfile).delete!() ?? {}
+	path(tmp_dir).delete_all!() ?? {}
+	run!("curl", ["-fsSL", "-o", tarfile, "https://github.com/roc-lang/www.roc-lang.org/releases/download/docs-${version}/docs-${version}.tar.gz"])?
+	path(tmp_dir).create_all!()?
+	run!("tar", ["-xzf", tarfile, "-C", tmp_dir, "--strip-components=1"])?
+	path(tarfile).delete!()?
+	path(tmp_dir).rename!(path(output_dir))
+}
+
+generate_stable_docs! : Str, Str => Try({}, _)
+generate_stable_docs! = |version, output_dir| {
+	release_dir = ".cache/roc-${version}"
+	compiler_archive = "roc-${detect_platform!()?}-${version}.tar.gz"
+	download_release_archive!(version, compiler_archive, "${release_dir}/compiler")?
+	download_release_archive!(version, "roc-source-${version}.tar.gz", "${release_dir}/source")?
+
+	tmp_dir = "${output_dir}.tmp"
+	path(tmp_dir).delete_all!() ?? {}
+	roc_bin = "${release_dir}/compiler/roc"
+	src_dir = "${release_dir}/source"
+	search_config = "${src_dir}/docs/search.tsv"
+	search_args = if path(search_config).is_file!()? {
+		# The 0.1.0 search.tsv points at a stale anchor for the `!` operator heading.
+		replace_all_in_file!(search_config, "#-not\t", "#-boolnot\t")?
+		["--search-config=${search_config}"]
+	} else {
+		[]
+	}
+	match run_builtins_docs!(roc_bin, src_dir, tmp_dir, search_args) {
+		Ok({}) => {}
+		Err(_) if !search_args.is_empty() => {
+			# A release's search config can name an anchor its own docs lack.
+			Stdout.line!("Generating Roc ${version} docs without its curated search terms.")?
+			path(tmp_dir).delete_all!() ?? {}
+			run_builtins_docs!(roc_bin, src_dir, tmp_dir, [])?
+		}
+		Err(err) => Err(err)?
+	}
+	path(tmp_dir).rename!(path(output_dir))?
+	path(release_dir).delete_all!() ?? {}
+	Ok({})
+}
+
+download_release_archive! : Str, Str, Str => Try({}, _)
+download_release_archive! = |version, asset_name, destination| {
+	tarfile = ".cache/${asset_name}"
+	path(destination).delete_all!() ?? {}
+	path(tarfile).delete!() ?? {}
+	run!("curl", ["-fsSL", "-o", tarfile, "https://github.com/roc-lang/roc/releases/download/${version}/${asset_name}"])?
+	path(destination).create_all!()?
+	run!("tar", ["-xzf", tarfile, "-C", destination, "--strip-components=1"])?
+	path(tarfile).delete!()
 }
 
 resolve_compiler! : List(Str) => Try(CompilerInfo, _)
@@ -402,14 +535,6 @@ generate_builtins_docs! : CompilerInfo => Try({}, _)
 generate_builtins_docs! = |compiler| {
 	ensure_compiler_ready!(compiler)?
 
-	# Only publish the directory once generation and patching have both succeeded.
-	# Cached builds use the presence of build/docs/main to skip this step.
-	output_dir = "build/docs/main.pending"
-	path(output_dir).delete_all!() ?? {}
-	path(output_dir).create_all!()?
-	path("docs/langref").delete_all!() ?? {}
-	path("docs/langref").create_all!()?
-	run!("cp", ["-R", "${compiler.src_dir}/docs/langref/.", "docs/langref"])?
 	search_config = "${compiler.src_dir}/docs/search.tsv"
 	# The 0.1.0 search.tsv points at a stale anchor for the `!` operator heading.
 	if compiler.managed and path(search_config).is_file!()? {
@@ -420,22 +545,43 @@ generate_builtins_docs! = |compiler| {
 	} else {
 		[]
 	}
-	run!(
-		compiler.bin,
+	# Only publish the directory once generation and patching have both succeeded.
+	# Cached builds use the presence of build/docs/main to skip this step.
+	output_dir = "build/docs/main.pending"
+	path(output_dir).delete_all!() ?? {}
+	run_builtins_docs!(compiler.bin, compiler.src_dir, output_dir, search_args)?
+	version = Cmd.capture!(OsStr.from_str(compiler.bin), [OsStr.from_str("version")])?.trim()
+	if version == "Roc compiler version 0.1.0" {
+		patch_docs_search!(output_dir)?
+	} else {}
+	path(output_dir).rename!(path("build/docs/main"))
+}
+
+# The compiler reads the language reference from docs/langref.
+run_builtins_docs! : Str, Str, Str, List(Str) => Try({}, _)
+run_builtins_docs! = |roc_bin, src_dir, output_dir, search_args| {
+	path(output_dir).create_all!()?
+	path("docs/langref").delete_all!() ?? {}
+	path("docs/langref").create_all!()?
+	run!("cp", ["-R", "${src_dir}/docs/langref/.", "docs/langref"])?
+	result = run!(
+		roc_bin,
 		[
 			"docs",
 			"--builtins",
 			"--output=${output_dir}",
 			"--with-lang-ref",
 		].concat(search_args),
-	)?
+	)
 	path("docs").delete_all!()?
-	version = Cmd.capture!(OsStr.from_str(compiler.bin), [OsStr.from_str("version")])?.trim()
-	if version == "Roc compiler version 0.1.0" {
-		patch_file = Env.cwd!()?.join(docs_search_patch).display()
-		run!("patch", ["-f", "-F", "0", "-p1", "-d", output_dir, "-i", patch_file])?
-	} else {}
-	path(output_dir).rename!(path("build/docs/main"))
+	result
+}
+
+# Speeds up the search of docs generated by Roc 0.1.0. Must run on a pristine copy.
+patch_docs_search! : Str => Try({}, _)
+patch_docs_search! = |docs_dir| {
+	patch_file = Env.cwd!()?.join(docs_search_patch).display()
+	run!("patch", ["-f", "-F", "0", "-p1", "-d", docs_dir, "-i", patch_file])
 }
 
 ensure_pinned_compiler_downloaded! : CompilerInfo => Try({}, _)
@@ -523,16 +669,16 @@ detect_platform! = || {
 	}
 }
 
-patch_builtins_html! : () => Try({}, _)
-patch_builtins_html! = || {
-	index_paths = list_matching_files!("build/docs/main", "/index.html")?
+patch_builtins_html! : Str, Str => Try({}, _)
+patch_builtins_html! = |docs_dir, release| {
+	index_paths = list_matching_files!(docs_dir, "/index.html")?
 	if index_paths.is_empty() {
 		Err(NoGeneratedDocsIndexes)?
 	} else {}
 
 	patch_docs_indexes!(index_paths)?
 	replace_each_in_file_prefix!(
-		"build/docs/main/index.html",
+		"${docs_dir}/index.html",
 		20_000,
 		[
 			("<title>Builtin Docs</title>", "<title>Roc Docs</title>"),
@@ -545,26 +691,30 @@ patch_builtins_html! = || {
 	# The generated table of contents derives this fragment from heading text,
 	# while the heading itself has the stable `underscore` id.
 	replace_all_in_file!(
-		"build/docs/main/langref/index.html",
+		"${docs_dir}/langref/index.html",
 		"pattern-matching/#catch-all-patterns-_",
 		"pattern-matching/#underscore",
 	)?
-	# The pinned compiler's language reference still predates the 0.1.0 release.
+	# The 0.1.0 language reference still calls itself a development version.
+	langref_note = "This reference describes Roc&#39;s current development version. Features and behavior may change before 0.1.0."
+	if release != "main" {
+		replace_all_in_file!("${docs_dir}/langref/index.html", langref_note, "This reference describes Roc ${release}.")?
+	} else {}
 	replace_all_in_file!(
-		"build/docs/main/langref/index.html",
+		"${docs_dir}/langref/index.html",
 		"Features and behavior may change before 0.1.0.",
 		"Features and behavior may change before the next numbered release.",
 	)?
 
 	css_patch = path("tools/docs-runtime-highlights/website-patches.css").read_utf8!()?
 	replace_block_or_append_to_file!(
-		"build/docs/main/styles.css",
+		"${docs_dir}/styles.css",
 		"/* Roc website docs patches */",
 		"/* End Roc website docs patches */",
 		css_patch,
 	)?
 
-	run!("go", ["-C", "tools/docs-runtime-highlights", "run", ".", "../../build/docs/main", "../../build/community.html"])?
+	run!("go", ["-C", "tools/docs-runtime-highlights", "run", ".", "../../${docs_dir}", "../../build/community.html"])?
 	Ok({})
 }
 

@@ -82,7 +82,7 @@ main! = |_args| {
         </a>
     </div>
     <div role="presentation" class="home-goals-column">
-        <a href="/docs/main/" class="home-goals-content">
+        <a href="/docs/stable/" class="home-goals-content">
             <h2 class="home-goals-title">Docs</h2>
             <p class="home-goals-description">Browse standard library documentation or the language reference for a deep dive.</p>
             <p class="home-goals-learn-more">Browse docs →</p>

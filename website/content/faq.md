@@ -33,7 +33,7 @@ Fun fact: "roc" translates to 鹏 in Chinese, [which means](https://www.mdbg.net
 ## [Why does Roc not handle strings like most languages?](#strings-in-roc) {#strings-in-roc}
 
 We want to help you make reliable software, so we aim to make sure that you're aware of all the pitfalls when handling
-strings. In many cases, the functions available in the built-in [`Str`](https://www.roc-lang.org/docs/main/Str) type are
+strings. In many cases, the functions available in the built-in [`Str`](https://www.roc-lang.org/docs/stable/Str) type are
 sufficient (it has `concat`, `contains`, `starts_with` and many more functions). You can also use `Str.to_utf8` to
 convert a `Str` to a `List(U8)`, perform some operations, then convert back to `Str` using `Str.from_utf8`. However,
 Unicode is a complex and evolving topic, so it is usually best handled by a dedicated library, such as

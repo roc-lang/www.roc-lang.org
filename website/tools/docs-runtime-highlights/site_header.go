@@ -54,9 +54,10 @@ func readSiteHeader(path string) (*html.Node, error) {
 	return header, nil
 }
 
-// Only enabled by this website's build, for build/docs/main. The compiler's
+// Only enabled by this website's build, for its builtin docs. The compiler's
 // generated markup, scripts, and other packages' documentation are unchanged.
-func applySiteHeader(doc, header *html.Node) bool {
+// base is the URL of the docs version being processed, e.g. /docs/stable/.
+func applySiteHeader(doc, header *html.Node, base string) bool {
 	body, head := findElement(doc, "body"), findElement(doc, "head")
 	sidebar := findID(doc, "sidebar-nav")
 	if body == nil || head == nil || sidebar == nil {
@@ -71,10 +72,10 @@ func applySiteHeader(doc, header *html.Node) bool {
 	if logo := findElementWithClass(sidebar, "div", "pkg-and-logo"); logo != nil {
 		logo.Parent.RemoveChild(logo)
 	}
-	updateSiteSidebar(sidebar)
+	updateSiteSidebar(sidebar, base)
 	addNoScriptSidebarToggle(doc, sidebar)
 	if hasClass(body, "docs-index") {
-		applyGettingStarted(doc)
+		replacePageContent(doc, withDocsBase(gettingStartedHTML, base))
 	}
 	addClass(body, "website-docs")
 	for _, asset := range []struct{ id, tag, key, path string }{
@@ -105,7 +106,7 @@ func markDocsCurrent(node *html.Node) {
 				kept = append(kept, a)
 			}
 		}
-		if attr(node, "href") == "/docs/main/" {
+		if strings.HasPrefix(attr(node, "href"), "/docs/") {
 			kept = append(kept, html.Attribute{Key: "aria-current", Val: "page"})
 		}
 		node.Attr = kept
@@ -116,18 +117,19 @@ func markDocsCurrent(node *html.Node) {
 }
 
 // Only adjust the top-level website links, leaving API and language entries intact.
-func updateSiteSidebar(sidebar *html.Node) {
+func updateSiteSidebar(sidebar *html.Node, base string) {
 	links := findElementWithClass(sidebar, "ul", "module-links")
 	if links == nil {
 		return
 	}
 	if findID(sidebar, "getting-started-link") == nil {
-		entryDoc, _ := html.Parse(strings.NewReader(`<ul><li class="sidebar-entry"><a id="getting-started-link" class="sidebar-module-link prose-label" href="/docs/main/">Docs Home</a></li></ul>`))
+		entryDoc, _ := html.Parse(strings.NewReader(`<ul><li class="sidebar-entry"><a id="getting-started-link" class="sidebar-module-link prose-label">Docs Home</a></li></ul>`))
 		entry := findElement(entryDoc, "li")
 		entry.Parent.RemoveChild(entry)
 		links.InsertBefore(entry, links.FirstChild)
 	}
 	if link := findID(sidebar, "getting-started-link"); link != nil {
+		setAttr(link, "href", base)
 		for link.FirstChild != nil {
 			link.RemoveChild(link.FirstChild)
 		}
@@ -139,11 +141,7 @@ func updateSiteSidebar(sidebar *html.Node) {
 		if entry.Type == html.ElementNode && entry.Data == "li" {
 			link := findElement(entry, "a")
 			if link != nil && attr(link, "data-module-name") == "__builtin_types__" {
-				for i := range link.Attr {
-					if link.Attr[i].Key == "href" {
-						link.Attr[i].Val = "/docs/main/builtin-types/"
-					}
-				}
+				setAttr(link, "href", base+"builtin-types/")
 			}
 			if link != nil && attr(link, "data-module-name") == "" {
 				switch strings.TrimSpace(textContent(link)) {
@@ -192,8 +190,23 @@ func addNoScriptSidebarToggle(doc, sidebar *html.Node) {
 	sidebar.InsertBefore(parse(sidebar, `<a class="sidebar-close" href="#module-search-form">Close</a>`), sidebar.FirstChild)
 }
 
-func applyGettingStarted(doc *html.Node) {
-	replacePageContent(doc, gettingStartedHTML)
+// The page templates write links into the docs as {{docs}}Str/.
+func withDocsBase(source, base string) string {
+	return strings.ReplaceAll(source, "{{docs}}", base)
+}
+
+func docsBase(root string) string {
+	return "/docs/" + filepath.Base(filepath.Clean(root)) + "/"
+}
+
+func setAttr(node *html.Node, key, val string) {
+	for i := range node.Attr {
+		if node.Attr[i].Key == key {
+			node.Attr[i].Val = val
+			return
+		}
+	}
+	node.Attr = append(node.Attr, html.Attribute{Key: key, Val: val})
 }
 
 func replacePageContent(doc *html.Node, source string) {
@@ -216,7 +229,7 @@ func replacePageContent(doc *html.Node, source string) {
 }
 
 // Reuse the docs shell, resolving its root-relative assets before nesting the page.
-func writeBuiltinTypesPage(root string) error {
+func writeBuiltinTypesPage(root, base string) error {
 	src, err := os.ReadFile(filepath.Join(root, "index.html"))
 	if err != nil {
 		return err
@@ -238,11 +251,11 @@ func writeBuiltinTypesPage(root string) error {
 			body.Attr[i].Val = strings.Join(kept, " ")
 		}
 	}
-	replacePageContent(doc, builtinTypesHTML)
+	replacePageContent(doc, withDocsBase(builtinTypesHTML, base))
 	if title := findElement(doc, "title"); title != nil {
 		title.FirstChild.Data = "Builtin Types | Roc Docs"
 	}
-	base, _ := url.Parse("/docs/main/")
+	baseURL, _ := url.Parse(base)
 	var resolveLinks func(*html.Node)
 	resolveLinks = func(node *html.Node) {
 		for i := range node.Attr {
@@ -250,7 +263,7 @@ func writeBuiltinTypesPage(root string) error {
 			if attr.Key == "href" || attr.Key == "src" {
 				target, err := url.Parse(attr.Val)
 				if err == nil && !target.IsAbs() && !strings.HasPrefix(attr.Val, "/") {
-					attr.Val = base.ResolveReference(target).String()
+					attr.Val = baseURL.ResolveReference(target).String()
 				}
 			}
 		}

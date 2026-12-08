@@ -1,10 +1,13 @@
-"""Pin both installers to the newest stable Roc release with verified asset metadata."""
+"""Pin both installers to the newest stable Roc release with verified asset metadata,
+and publish its docs by adding it to website/stable-releases.txt."""
 
 import re
 import sys
 from pathlib import Path
 
-from update_roc_release import PS1_PATH, SH_PATH, fetch_json
+from update_roc_release import PS1_PATH, REPO_ROOT, SH_PATH, fetch_json
+
+STABLE_RELEASES_PATH = Path(REPO_ROOT, "website", "stable-releases.txt")
 
 RELEASES = "https://api.github.com/repos/roc-lang/roc/releases"
 VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
@@ -77,11 +80,23 @@ def update_installers(release, shell_path, windows_path):
     return True
 
 
+def add_stable_release(tag, releases_path):
+    """Append tag to the list of releases with published docs, unless it's there."""
+    lines = releases_path.read_text().splitlines()
+    if tag in (line.strip() for line in lines):
+        return False
+    releases_path.write_text("\n".join(lines + [tag]) + "\n")
+    return True
+
+
 if __name__ == "__main__":
     release = latest_stable()
     if release is None:
         print("No numbered stable release has been published.", file=sys.stderr)
-    elif update_installers(release, Path(SH_PATH), Path(PS1_PATH)):
-        print(release["tag_name"])
     else:
-        print("Both installers already pin the latest stable release.", file=sys.stderr)
+        pinned = update_installers(release, Path(SH_PATH), Path(PS1_PATH))
+        listed = add_stable_release(release["tag_name"], STABLE_RELEASES_PATH)
+        if pinned or listed:
+            print(release["tag_name"])
+        else:
+            print("The installers and docs already use the latest stable release.", file=sys.stderr)
