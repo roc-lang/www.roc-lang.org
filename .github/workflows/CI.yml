@@ -79,13 +79,22 @@ jobs:
             exit 1
           fi
 
-      - name: Check for whitespace right after <samp>
-        run: ci_scripts/check_samp_whitespace.sh "$RUNNER_TEMP/roc-website" website/build
-
       - name: Test interactive Roc widgets
         run: |
           ci_scripts/test_interactive_roc.sh
           node ci_scripts/test_compiler_wasm.mjs website/build/echo.wasm
+
+      # This puts Roc 0.1.0 ahead of the pinned nightly on PATH, so keep these steps last.
+      - name: Install Roc 0.1.0 for the CI scripts
+        uses: roc-lang/setup-roc@19c9da4f0158ca74c4ac27d8999c17b5c2739cbf
+        with:
+          version: 0.1.0
+          cache: false
+
+      - name: Check for whitespace right after <samp>
+        run: |
+          roc test ci_scripts/check_samp_whitespace.roc
+          roc ci_scripts/check_samp_whitespace.roc "$RUNNER_TEMP/roc-website" website/build
 
   test-install-script-unix:
     needs: ci-checks
