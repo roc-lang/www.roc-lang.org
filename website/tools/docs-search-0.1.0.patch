@@ -1,0 +1,98 @@
+--- a/search-core.js
++++ b/search-core.js
+@@ -17,19 +17,28 @@
+     const byName = (a, b) => namePriority(a) - namePriority(b);
+     return types.sort(byName).concat(names.sort(byName), signatures);
+   }
+-  function rank(documents, query, { allowAliasPrefixes = true } = {}) {
++  function indexDocuments(documents) {
++    return documents.map(entry => {
++      const title = normalize(entry.title);
++      return { entry, title, text: title + " " + normalize(entry.text),
++        terms: (entry.terms || []).map(normalize) };
++    });
++  }
++  function rank(documents, query, options) {
++    return rankIndex(indexDocuments(documents), query, options);
++  }
++  function rankIndex(index, query, { allowAliasPrefixes = true } = {}) {
+     const q = normalize(query);
+     if (!q) return [];
+     const words = q.split(" ");
+-    const matches = documents.flatMap((entry, order) => {
+-      const title = normalize(entry.title);
+-      const body = normalize(entry.text);
+-      const terms = entry.terms || [];
+-      const matchedTerm = terms.find(term => normalize(term) === q) ||
+-        (allowAliasPrefixes ? terms.find(term => /[\p{L}\p{N}]/u.test(q) && normalize(term).startsWith(q)) : undefined);
+-      const exactTerm = matchedTerm !== undefined && normalize(matchedTerm) === q;
++    const aliasPrefixes = allowAliasPrefixes && /[\p{L}\p{N}]/u.test(q);
++    const matches = index.flatMap(({ entry, title, text, terms }, order) => {
++      const exactIndex = terms.indexOf(q);
++      const exactTerm = exactIndex !== -1;
++      const termIndex = !exactTerm && aliasPrefixes ? terms.findIndex(term => term.startsWith(q)) : exactIndex;
++      const matchedTerm = entry.terms?.[termIndex];
+       let score = exactTerm ? 1000 : matchedTerm ? 900 : title === q ? 800 : title.includes(q) ? 600 : 0;
+-      if (!score && words.every(word => `${title} ${body}`.includes(word))) score = 100;
++      if (!score && words.every(word => text.includes(word))) score = 100;
+       return score ? [{ ...entry, score, order, exactTerm, matchedTerm }] : [];
+     }).sort((a, b) => b.score - a.score || a.order - b.order);
+     const curatedSymbol = !/[\p{L}\p{N}]/u.test(q) && matches.some(item => item.exactTerm);
+@@ -69,7 +78,7 @@
+     if (offset < text.length) parts.push({ text: text.slice(offset), match: false });
+     return parts;
+   }
+-  const api = { normalize, rankApi, rank, snippet, highlightParts };
++  const api = { normalize, rankApi, rank, indexDocuments, rankIndex, snippet, highlightParts };
+   if (typeof module !== "undefined" && module.exports) module.exports = api;
+   else root.rocDocsSearch = api;
+ })(globalThis);
+--- a/search.js
++++ b/search.js
+@@ -80,6 +80,7 @@
+     const expandedCategories = new Set();
+     let showSnippets = false;
+     let prose = [];
++    let proseIndex = [];
+     let suggestions = [];
+     const apiDocumentation = new Map();
+     let loaded = false;
+@@ -151,6 +152,7 @@
+             apiDocumentation.set(entry.href, entry.text);
+           }
+         }
++        proseIndex = engine.indexDocuments(prose);
+         loaded = true;
+       }).catch(() => { failed = true; }).then(() => {
+         // Never replace a result while someone is navigating it with the keyboard.
+@@ -298,7 +300,7 @@
+         return;
+       }
+       const apiMatches = engine.rankApi(apiEntries, query);
+-      const ranked = engine.rank(prose, query, { allowAliasPrefixes: apiMatches.length === 0 });
++      const ranked = engine.rankIndex(proseIndex, query, { allowAliasPrefixes: apiMatches.length === 0 });
+       const curatedSymbol = !/[\p{L}\p{N}]/u.test(query) && ranked.some(item => item.exactTerm);
+       const used = new Set([...(apiEntries.length ? ["api"] : []), ...prose.map(item => item.category)]);
+       if (loaded && (used.size > 1 || prose.length)) {
+@@ -832,6 +834,9 @@
+     return nodes;
+   };
+
++  // Keep input responsive while letting small documentation sections share a frame.
++  const renderBudgetMs = 8;
++  let renderDeadline = 0;
+   const renderMainHtmlChunk = async (html, url, content, signal) => {
+     if (html.length === 0) return { appendMs: 0, highlightMs: 0 };
+
+@@ -843,7 +848,10 @@
+     window.rocSyntax?.highlightNodes?.(nodes);
+     const highlightMs = performance.now() - highlightStart;
+
+-    await new Promise((resolve) => requestAnimationFrame(resolve));
++    if (performance.now() >= renderDeadline) {
++      await new Promise((resolve) => requestAnimationFrame(resolve));
++      renderDeadline = performance.now() + renderBudgetMs;
++    }
+
+     if (signal.aborted) {
+       throw new DOMException("Navigation aborted", "AbortError");

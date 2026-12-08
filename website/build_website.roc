@@ -19,6 +19,8 @@ import "./build_website.roc" as script : Str
 
 cache_marker_path = ".cache/site.millis"
 
+docs_search_patch = "tools/docs-search-0.1.0.patch"
+
 latest_stable_tag = "alpha4-rolling"
 
 binaryen_version = "version_130"
@@ -110,10 +112,10 @@ build_with_cache! = |compiler| {
 	path("build").create_all!() ?? {}
 
 	last_build_millis = read_cache_millis!(cache_marker_path) ?? 0
-	latest_compiler_pin_millis = max_mtime_in_dirs_millis!(["build_website.roc"]) ?? 0
-	compiler_changed = latest_compiler_pin_millis > last_build_millis
+	latest_docs_build_millis = max_mtime_in_dirs_millis!(["build_website.roc", docs_search_patch]) ?? 0
+	docs_build_changed = latest_docs_build_millis > last_build_millis
 
-	if compiler_changed {
+	if docs_build_changed {
 		path("build/docs/main").delete_all!() ?? {}
 	} else {}
 
@@ -130,12 +132,12 @@ build_with_cache! = |compiler| {
 	public_changed = latest_public_millis > last_build_millis
 	generator_changed = latest_generator_millis > last_build_millis
 
-	if content_changed or public_changed or generator_changed or compiler_changed {
+	if content_changed or public_changed or generator_changed or docs_build_changed {
 		if public_changed {
 			run!("cp", ["-r", "public/.", "build/"])?
 		} else {}
 
-		if content_changed or generator_changed or compiler_changed {
+		if content_changed or generator_changed or docs_build_changed {
 			generate_site!(compiler.bin)?
 		} else {
 			Stdout.line!("Content and generator unchanged; skipping static site generation.")?
@@ -143,7 +145,7 @@ build_with_cache! = |compiler| {
 
 		write_cache_millis!(cache_marker_path)?
 	} else {
-		Stdout.line!("No content, public asset, generator, or compiler-pin changes detected.")?
+		Stdout.line!("No content, public asset, generator, or docs build changes detected.")?
 	}
 
 	patch_builtins_html!()?
@@ -400,7 +402,11 @@ generate_builtins_docs! : CompilerInfo => Try({}, _)
 generate_builtins_docs! = |compiler| {
 	ensure_compiler_ready!(compiler)?
 
-	path("build/docs/main").create_all!()?
+	# Only publish the directory once generation and patching have both succeeded.
+	# Cached builds use the presence of build/docs/main to skip this step.
+	output_dir = "build/docs/main.pending"
+	path(output_dir).delete_all!() ?? {}
+	path(output_dir).create_all!()?
 	path("docs/langref").delete_all!() ?? {}
 	path("docs/langref").create_all!()?
 	run!("cp", ["-R", "${compiler.src_dir}/docs/langref/.", "docs/langref"])?
@@ -419,12 +425,17 @@ generate_builtins_docs! = |compiler| {
 		[
 			"docs",
 			"--builtins",
-			"--output=build/docs/main",
+			"--output=${output_dir}",
 			"--with-lang-ref",
 		].concat(search_args),
 	)?
 	path("docs").delete_all!()?
-	Ok({})
+	version = Cmd.capture!(OsStr.from_str(compiler.bin), [OsStr.from_str("version")])?.trim()
+	if version == "Roc compiler version 0.1.0" {
+		patch_file = Env.cwd!()?.join(docs_search_patch).display()
+		run!("patch", ["-f", "-F", "0", "-p1", "-d", output_dir, "-i", patch_file])?
+	} else {}
+	path(output_dir).rename!(path("build/docs/main"))
 }
 
 ensure_pinned_compiler_downloaded! : CompilerInfo => Try({}, _)
