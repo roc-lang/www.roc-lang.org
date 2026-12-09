@@ -1,6 +1,6 @@
 # License
 
-<p>Copyright (c) 2025 Richard Feldman and subsequent Roc authors &lt;<a href="https://roc-lang.org/authors">https://roc-lang.org/authors</a>&gt;</p>
+<p>Copyright (c) 2025 Richard Feldman and subsequent Roc authors &lt;<a href="https://github.com/roc-lang/roc/graphs/contributors">https://github.com/roc-lang/roc/graphs/contributors</a>&gt;</p>
 
 <p><a href="https://opensource.org/licenses/UPL">The Universal Permissive License (UPL), Version 1.0</a></p>
 
