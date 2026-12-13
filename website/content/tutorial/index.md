@@ -529,11 +529,17 @@ The `from_scratch` and `from_original` records are equal, although they're defin
 - `from_scratch` was built using the same record syntax we've been using up to this point.
 - `from_original` was created using the contents of `original` as defaults for fields that it didn't specify after `..original`.
 
-You can also copy a record and add additional fields, like this:
+A record update can only replace fields that the original record already has, and each new value must have the same type as the value it replaces. This means `{ ..original, dolphins: 8 }` is an error, because `original` has no `dolphins` field. To make a record with additional fields, write out all of its fields:
 
 <!-- roc-tutorial: {"id":"record-add","mode":"fragment"} -->
 ```roc
-from_original_more = { ..original, birds: 4, iguanas: 3, dolphins: 8 }
+from_original_more = {
+    birds: 4,
+    zebras: original.zebras,
+    iguanas: 3,
+    goats: original.goats,
+    dolphins: 8,
+}
 ```
 
 Lastly, you can combine `..` and destructuring to copy a record except for some fields:
