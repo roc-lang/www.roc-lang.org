@@ -210,13 +210,15 @@ And the prefix `0o` specifies [octal](https://en.wikipedia.org/wiki/Octal) integ
 
 Lastly, a character between single quotes is interpreted as the corresponding [Unicode codepoint](https://en.wikipedia.org/wiki/Code_point) value. For example, writing `'A'` is the same as writing 0x41 or 65, and writing the Rock emoji `'🤘'` is the same as writing 0x1F918 or 129304 (because 0x41 and 0x1F918 are the values assigned to these characters by the Unicode standard).
 
+Try entering these values in the REPL:
+
 <!-- roc-tutorial: {"id":"number-literals","mode":"fragment"} -->
 ```roc
-1_000_000 # 1000000
-0xFE # 254
-0b0001_1010 # 26
-0o761 # 497
-'🤘' # 129304
+1_000_000.U64 # 1000000
+0xFE.U8 # 254
+0b0001_1010.U16 # 26
+0o761.U16 # 497
+'🤘'.U64 # 129304
 ```
 
 > Note: Underscores in integer literals are ignored, so they can be used to make the integer easier to read.
@@ -231,7 +233,17 @@ Roc also has three fractional types:
 
 These are different from integers, they can represent numbers with fractional components, such as 1.5 and -0.123.
 
-`Dec` is the best default choice for representing [base-10 decimal numbers](https://en.wikipedia.org/wiki/Decimal) like [currency](https://en.wikipedia.org/wiki/Currency), because it is base-10 under the hood. In contrast, `F64` and `F32` are [base-2](https://en.wikipedia.org/wiki/Binary_number) under the hood, which can lead to decimal precision loss even when doing addition and subtraction. For example, when using `F64`, running 0.1 + 0.2 returns 0.3000000000000000444089209850062616169452667236328125, whereas when using `Dec`, 0.1 + 0.2 returns exactly 0.3.
+`Dec` is the best default choice for representing [base-10 decimal numbers](https://en.wikipedia.org/wiki/Decimal) like [currency](https://en.wikipedia.org/wiki/Currency), because it is base-10 under the hood. In contrast, `F64` and `F32` are [base-2](https://en.wikipedia.org/wiki/Binary_number) under the hood, which can lead to decimal precision loss even when doing addition and subtraction. For example, try entering the following expressions in the REPL:
+
+<!-- roc-tutorial: {"id":"floating-point-error","mode":"fragment"} -->
+```roc
+0.1.F64 + 0.2.F64 # 0.30000000000000004
+0.1 + 0.2 # 0.3
+```
+
+When using `F64`, the sum is not exactly equal to 0.3, whereas when using `Dec` (the default), 0.1 + 0.2 returns precisely 0.3.
+
+> Note: While `Dec` never loses precision with addition or subtraction, it can lose precision with other operations. For example, calculating 1/3 returns 0.333333333333333333 (with eighteen 3s instead of an infinity), and calculating (1/3)*3 returns 0.999999999999999999 instead of 1.0.
 
 `F32` and `F64` have direct hardware support on common processors today. There is no hardware support for fixed-point decimals, so under the hood, a `Dec` is an `I128`; operations on it perform [base-10 fixed-point arithmetic](https://en.wikipedia.org/wiki/Fixed-point_arithmetic) with 18 digits after the decimal point.
 
@@ -343,6 +355,10 @@ When a function is called, the body gets evaluated, and the last expression is a
 ```roc
 add_and_stringify = |num1, num2| U8.to_str(num1 + num2)
 ```
+
+Now's a good time to try writing your own functions. Try creating a function (for example a function that computes the square of its input), then call it in the `main!` function and display the output using `echo!`.
+
+> Note: The `Str.inspect` function converts any value to a `Str` so you can easily inspect it. For example: `echo!("${Str.inspect(iguanas)}\n")`. You can also use a `dbg` statement like `dbg iguanas` (more on this later).
 
 ### `if` expressions {#if-expressions}
 
@@ -1623,6 +1639,8 @@ package [
 }
 ```
 
+> Note: You can find `unicode` and many other Roc packages on [Roc Awesome](https://lukewilliamboswell.github.io/roc-awesome/).
+
 Notice that the `unicode` package URL contains the package's version (4.4.0 in this example), as well as a hash of the package itself. Whenever our package is used, the compiler will automatically download the `unicode` package (unless it's already cached), and for your security it will ensure that the hash in the URL matches the hash of the downloaded package.
 
 To distribute this package, run the following command in your terminal, in the same directory as `main.roc`:
@@ -1703,7 +1721,18 @@ So far, we have encountered just two effectful functions: `echo!` and `main!`:
 - `echo!` prints to the screen—this is a side-effect.
 - `main!` is the entry point of your program (although not always, as we will see shortly). It's effectful because it usually calls effectful functions—the program wouldn't be very useful if it had no side effect at all.
 
-Type annotations for effectful functions use `=>` instead of `->`. For example, the type annotation for the `main!` function is:
+Type annotations for effectful functions use `=>` instead of `->`. For example, the type annotation for the `echo!` function is:
+
+<!-- roc-tutorial: {"id":"effectful-type-annotation-echo","mode":"fragment"} -->
+```roc
+echo! : Str => {}
+```
+
+This function takes a `Str`, prints it, and returns an empty record.
+
+> Note: When a function returns an empty record, you don't need to assign the result to any name: we're only calling the function for its effects, not for its return value.
+
+What about the `main!` function? Well, it looks like this:
 
 <!-- roc-tutorial: {"id":"effectful-type-annotation","mode":"fragment"} -->
 ```roc
@@ -1738,6 +1767,7 @@ app [main!] {
 }
 ```
 
+- Just like package URLs, the platform URL contains the version and the hash that Roc verifies.
 - The `platform` keyword tells Roc that this is a platform, not a package.
 - The identifier `cli` lets you refer to the platform to import its types (just like a package identifier). You can choose any other identifier if you want (e.g., `pf` is quite common).
 - The list just after the `app` keyword specifies the things provided by the app to the platform. In this case, it's the `main!` function. Other platforms may require other things, such as multiple entry points (e.g., `init!`, `respond!`, and `shutdown!` for the `basic-webserver` platform).
@@ -1758,7 +1788,8 @@ main! = |args| {
 	filename = args.first()?
 	reader = File.open_reader!(Path.from_os_str(filename))?
 	file_first_line_str = reader.read_line!()?
-	Stdout.line!("First line in file:\n${file_first_line_str}")
+	Stdout.line!("First line in file:\n${file_first_line_str}")?
+    Ok({})
 }
 ```
 
@@ -1767,13 +1798,13 @@ Let's go through this code:
 - The app header specifies that we want to use the `basic-cli` platform.
 - We then import three types from the `cli` platform: `Stdout`, `File`, and `Path`.
 - Next, we define the `main!` function. When the program is started, the platform does some preliminary setup, then it calls the `main!` function, passing it the command line arguments (just like the echo platform).
-- We get the file name from the arguments. If `args.first()` returns an error, we return it directly (so the program prints the error and exits with code 1).
+- We get the file name from the arguments. If `args.first()` returns an error, the [try operator](#syntax-sugar-error-handling2) `?` returns it directly (so the program prints the error and exits with code 1).
 - Next, we create a `Path` value from the given filename, and we pass it to `File.open_reader!`: this is an effectful function implemented by the `basic-cli` platform. As its name suggests, it opens the file and returns a `Reader` that can be used to read the file. Again, if an error occurs, we just return it.
 - Then we use the reader to read one line: `reader.read_line!` is another effectful function provided by the platform.
-- Finally, we print the line to the [standard output](https://en.wikipedia.org/wiki/Standard_streams#Standard_output_%28stdout%29) using the `Stdout.line!` function. This effectful function is similar to `echo!`, but it adds a line feed `\n` at the end.
-- When successful, the `Stdout.line!` function returns `Ok({})`, which is also what the `main!` function must do when successful, so we use the output of that function as the `main!` function's output.
+- Next, we print the line to the [standard output](https://en.wikipedia.org/wiki/Standard_streams#Standard_output_%28stdout%29) using the `Stdout.line!` function. This effectful function is similar to `echo!`, but it adds a line feed `\n` at the end. Note that its return type is `Try({}, [Interrupted, StdoutErr(IOErr)])` (not `{}`), because printing to the standard output may fail in OS-specific ways. In this example, any error is just returned directly. Alternatively, we could write `_ = Stdout.line!(...)` to ignore the function's output, but this would also ignore errors, which is usually a bad idea.
+- Finally, we return `Ok({})` to indicate a successful run.
 
-> Note: The `basic-cli` platform requires a slightly different `main!` function than the echo platform. Its type annotation is: `List(OsStr) => Try({}, [Exit(I32), Interrupted])`. Operating systems do not guarantee that command-line arguments (or file paths) are valid Unicode, which is why the platform uses `OsStr`, to support non-Unicode cases. The echo platform is meant for simple cases, so it doesn't try to handle edge cases, and it simply expects Unicode arguments.
+> Note: The `basic-cli` platform requires a slightly different `main!` function than the echo platform. Its type annotation is: `List(OsStr) => Try({}, [Exit(I32), Interrupted])`. Operating systems do not guarantee that command-line arguments (or file paths) are valid Unicode, which is why the platform uses `OsStr`, to support non-Unicode cases. The echo platform is meant for simple cases, it doesn't try to handle edge cases: in particular, it replaces any non-Unicode characters in the arguments with �.
 
 Platforms have several benefits:
 
