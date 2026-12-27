@@ -42,6 +42,26 @@ case "$ARCH" in
     *) echo "Sorry, your CPU architecture ($ARCH) is not supported yet." >&2; exit 1 ;;
 esac
 
+# ---- Check that Roc can run on this machine ----
+SUPPORTED_SYSTEMS="https://github.com/roc-lang/roc/blob/main/docs/supported-systems.md"
+
+if [ "$PLATFORM" = "macos" ]; then
+    MACOS_VERSION="$(sw_vers -productVersion)"
+    if [ "${MACOS_VERSION%%.*}" -lt 15 ]; then
+        echo "Sorry, Roc needs macOS 15 or later, and this Mac has macOS $MACOS_VERSION." >&2
+        echo "See $SUPPORTED_SYSTEMS" >&2
+        exit 1
+    fi
+fi
+
+if [ "$PLATFORM" = "linux" ] && [ "$ARCH_NAME" = "arm64" ] &&
+    [ -r /proc/cpuinfo ] && ! grep -qw sha2 /proc/cpuinfo; then
+    echo "Sorry, Roc needs a CPU with the SHA-256 instructions, and this CPU doesn't have them." >&2
+    echo "The Raspberry Pi 4 and earlier are common examples." >&2
+    echo "See $SUPPORTED_SYSTEMS" >&2
+    exit 1
+fi
+
 # ---- Figure out which file to download ----
 FILE="roc-${PLATFORM}_${ARCH_NAME}-${VERSION}.tar.gz"
 URL="${BASE_URL}/${FILE}"

@@ -2,6 +2,8 @@
 
 [Install on other OS](/install?all)
 
+Roc needs a recent enough version of Windows, and there is no arm64 download. Check the [supported systems](https://github.com/roc-lang/roc/blob/main/docs/supported-systems.md) before you install it.
+
 ## How to install Roc
 
 1. Open a  **PowerShell Terminal** (you can press **Win + X → Terminal**).

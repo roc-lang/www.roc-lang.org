@@ -33,3 +33,4 @@
 <a class="btn-small" href="/install/other">Other</a>
 </div>
 
+See the [supported systems](https://github.com/roc-lang/roc/blob/main/docs/supported-systems.md) for the operating system versions and CPUs that Roc needs.

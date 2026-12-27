@@ -2,6 +2,8 @@
 
 [Install on other OS](/install?all)
 
+Roc needs a recent enough version of macOS. Check the [supported systems](https://github.com/roc-lang/roc/blob/main/docs/supported-systems.md) before you install it.
+
 ## How to install Roc
 
 1. Install Roc using [Homebrew](https://brew.sh/):

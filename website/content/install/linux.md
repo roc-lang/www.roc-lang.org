@@ -2,6 +2,8 @@
 
 [Install on other OS](/install?all)
 
+Roc needs a recent enough version of Linux, and on arm64 it needs a CPU with the SHA-256 instructions, which the Raspberry Pi 4 and earlier don't have. Check the [supported systems](https://github.com/roc-lang/roc/blob/main/docs/supported-systems.md) before you install it.
+
 ## How to install Roc
 
 1. Download the roc install script and execute it:
