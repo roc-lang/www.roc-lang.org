@@ -53,6 +53,7 @@ shebangs = ["roc"]
 comment-token = "#"
 indent = { tab-width = 4, unit = "    " }
 language-servers = ["roc"]
+formatter = { command = "roc", args = ["fmt", "--stdin"] }
 auto-format = true
 ```
 
