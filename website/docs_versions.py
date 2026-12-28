@@ -4,10 +4,11 @@
 Usage: python3 docs_versions.py BUILD_DIR LATEST_STABLE
 
 /docs/stable/ holds the docs of the latest stable release, which are also served
-at /docs/<version>/. Every docs page with a counterpart in /docs/stable/ gets a
-canonical link to it, so search results go to /docs/stable/ whatever version
-they found. Pre-release pages without a counterpart (e.g. alpha4's Result) are
-marked noindex. Pages not for the latest stable release get a banner linking to
+at /docs/<version>/. Every release and main docs page with a counterpart in
+/docs/stable/ gets a canonical link to it, so search results go to /docs/stable/
+whatever version they found. Pre-release pages (e.g. alpha4) are marked noindex
+instead, because search engines may ignore a canonical link between pages that
+differ this much. Pages not for the latest stable release get a banner linking to
 it. Also writes BUILD_DIR/sitemap.xml, which lists /docs/stable/ as the only docs.
 
 Safe to run again on the same build: earlier insertions are replaced.
@@ -74,10 +75,10 @@ def insert_banner(html, block):
 
 def mark_page(html, version, page_kind, latest, counterpart):
     html = INSERTED.sub("", html)
-    if counterpart is not None:
-        head = f'<link rel="canonical" href="{SITE}{counterpart}">'
-    elif page_kind == "prerelease":
+    if page_kind == "prerelease":
         head = '<meta name="robots" content="noindex">'
+    elif counterpart is not None:
+        head = f'<link rel="canonical" href="{SITE}{counterpart}">'
     else:
         head = ""
     if head:
