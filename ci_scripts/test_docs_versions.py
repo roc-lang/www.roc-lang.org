@@ -47,7 +47,7 @@ class DocsVersionsTests(unittest.TestCase):
     def test_every_version_points_at_the_stable_counterpart(self):
         self.run_script()
         canonical = '<link rel="canonical" href="https://www.roc-lang.org/docs/stable/List/">'
-        for version in ["stable", "0.2.0", "0.1.0", "main", "alpha4"]:
+        for version in ["stable", "0.2.0", "0.1.0", "main"]:
             with self.subTest(version=version):
                 self.assertEqual(self.read(f"docs/{version}/List/index.html").count(canonical), 1)
 
@@ -57,9 +57,14 @@ class DocsVersionsTests(unittest.TestCase):
         self.assertNotIn("canonical", future)
         self.assertNotIn("noindex", future)
         self.assertIn('href="/docs/stable/">See the docs for the latest stable release, 0.2.0', future)
-        result = self.read("docs/alpha4/Result/index.html")
-        self.assertIn('<meta name="robots" content="noindex">', result)
-        self.assertNotIn("canonical", result)
+
+    def test_prerelease_pages_are_not_indexed(self):
+        self.run_script()
+        for module in ["List", "Result"]:
+            with self.subTest(module=module):
+                page = self.read(f"docs/alpha4/{module}/index.html")
+                self.assertIn('<meta name="robots" content="noindex">', page)
+                self.assertNotIn("canonical", page)
 
     def test_banners_and_notes(self):
         self.run_script()

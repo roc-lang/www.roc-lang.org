@@ -106,9 +106,9 @@ The builtin docs are published per version:
 - `/docs/alpha3/` and `/docs/alpha4/`: downloaded from those releases.
 
 The website links to `/docs/stable/`. `website/docs_versions.py` gives every
-docs page with a counterpart in `/docs/stable/` a canonical link to it, so search
-engines send visitors there whichever version they indexed. It marks alpha pages
-without a counterpart `noindex`, adds a banner linking to the stable docs on
+release and main docs page with a counterpart in `/docs/stable/` a canonical link
+to it, so search engines send visitors there whichever version they indexed. It
+marks all alpha pages `noindex`, adds a banner linking to the stable docs on
 every page of the other versions, and writes `sitemap.xml`. The
 **Update stable installers** workflow appends each new stable release to
 `website/stable-releases.txt`, so merging its PR also publishes that release's
