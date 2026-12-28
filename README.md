@@ -55,11 +55,6 @@ while excluding it from the index, generated pages, and validation runs. Categor
 and subcategories with no enabled examples are also omitted. Unlike an empty
 `validation` list, this prevents the example from being published at all.
 
-`HelloWeb`, `ElmWebApp`, and `SortStrings` are disabled until the examples repository
-has proper test runs for them. Once those tests are in place, update the pinned
-revision and validation actions as needed, then remove `"enabled": false` or set it
-to `true`.
-
 The manifest's `categories` list defines the section order and stable anchor IDs:
 
 ```json
