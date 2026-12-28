@@ -267,11 +267,10 @@
     },
     {
       "directory": "SortStrings",
-      "enabled": false,
-      "title": "Sorting Strings (awaiting migration)",
+      "title": "Sorting Strings",
       "category": "packages",
-      "description": "Sort ASCII strings in ascending and descending order with the ascii package.",
-      "validation": []
+      "description": "Sort strings with the ascii package, and ignore case with the unicode package.",
+      "validation": ["build:main.roc"]
     },
     {
       "directory": "Paths",
@@ -343,21 +342,19 @@
     },
     {
       "directory": "HelloWeb",
-      "enabled": false,
       "title": "Hello Web",
       "category": "platforms",
       "subcategory": "basic-webserver",
       "description": "Serve a web page with a minimal Roc HTTP server.",
-      "validation": ["check:main.roc"]
+      "validation": ["build:main.roc"]
     },
     {
       "directory": "ElmWebApp",
-      "enabled": false,
       "title": "Web App with Elm",
       "category": "platforms",
       "subcategory": "basic-webserver",
       "description": "Connect an Elm frontend to a Roc web server.",
-      "validation": ["check:backend.roc"]
+      "validation": ["build:backend.roc"]
     }
   ]
 }
