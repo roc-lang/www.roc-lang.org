@@ -419,6 +419,8 @@ check_url() {
                             X)
                                 if [[ "$INTERNAL_ONLY" != true ]]; then
                                     is_ignored "$a" && continue
+                                    # Example URLs for the reader's own machine; nothing serves them in CI.
+                                    [[ "$a" =~ ^https?://(localhost|127\.0\.0\.1)([:/?]|$) ]] && continue
                                     echo "$a" >> "$EXTERNAL_LINKS_FILE"
                                     external_links_found=$((external_links_found + 1))
                                 fi
