@@ -17,9 +17,9 @@ jobs:
       pull-requests: write
     outputs:
       tag: ${{ steps.nightly.outputs.tag }}
-      pr: ${{ steps.pr.outputs.pull-request-number }}
-      head: ${{ steps.pr.outputs.pull-request-head-sha }}
-      operation: ${{ steps.pr.outputs.pull-request-operation }}
+      pr: ${{ steps.pr.outputs.pr }}
+      # Only set if the pull request was opened or refreshed.
+      head: ${{ steps.pr.outputs.head }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -27,36 +27,35 @@ jobs:
           fetch-depth: 0
 
       # Refreshing the branch would drop commits that someone else pushed to it.
-      - name: Look for fixes on the open pull request
-        id: fixes
+      - name: Look for an open pull request and fixes on it
+        id: open
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          open=$(gh pr list --head update-main-docs --state open --json number --jq length)
-          if [ "$open" != 0 ]; then
-            git fetch origin update-main-docs
-            if git log --format=%ce HEAD..FETCH_HEAD | grep -qvF 'github-actions[bot]@users.noreply.github.com'; then
-              echo "::warning::Not updating: the open pull request has commits from someone else."
-              echo "keep=true" >> "$GITHUB_OUTPUT"
-            fi
+          # Filters on the owner, because forks can have a branch with this name too.
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$GITHUB_REPOSITORY_OWNER:update-main-docs" --jq '.[].number')
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          if [ -n "$pr" ] && git log --format=%ce HEAD..origin/update-main-docs | grep -qvF 'github-actions[bot]@users.noreply.github.com'; then
+            echo "::warning::Not updating: the open pull request has commits from someone else."
+            echo "keep=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Read pinned Roc version
         id: roc-version
-        if: steps.fixes.outputs.keep != 'true'
+        if: steps.open.outputs.keep != 'true'
         run: |
           roc_version="$(sed -n 's/^[[:space:]]*roc: "\([^"]*\)",$/\1/p' website/build_website.roc)"
           printf 'roc-version=%s\n' "$roc_version" >> "$GITHUB_OUTPUT"
 
       - name: Install pinned Roc compiler
-        if: steps.fixes.outputs.keep != 'true'
+        if: steps.open.outputs.keep != 'true'
         uses: roc-lang/setup-roc@19c9da4f0158ca74c4ac27d8999c17b5c2739cbf
         with:
           version: ${{ steps.roc-version.outputs.roc-version }}
 
       - name: Pin the newest nightly
         id: nightly
-        if: steps.fixes.outputs.keep != 'true'
+        if: steps.open.outputs.keep != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -66,25 +65,46 @@ jobs:
       - name: Open or refresh the pull request
         id: pr
         if: steps.nightly.outputs.tag != ''
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
-        with:
-          branch: update-main-docs
-          title: Build the main docs with ${{ steps.nightly.outputs.tag }}
-          commit-message: Build the main docs with ${{ steps.nightly.outputs.tag }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.open.outputs.pr }}
+          BASE: ${{ github.event.repository.default_branch }}
+          TITLE: Build the main docs with ${{ steps.nightly.outputs.tag }}
+          BODY: |
             Build `/docs/main/` with
             [${{ steps.nightly.outputs.tag }}](https://github.com/roc-lang/nightlies/releases/tag/${{ steps.nightly.outputs.tag }}).
 
             Only the main docs use this pin, so [the update run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
             only builds and checks those, and comments here if that fails.
             Commits you push to this branch are kept: daily updates pause until this is merged or closed.
-          reviewers: Anton-4
-          add-paths: website/main-docs-version.txt
+        run: |
+          if [ -n "$PR" ] && git diff --quiet origin/update-main-docs -- website/main-docs-version.txt; then
+            echo "Pull request $PR already has this nightly."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C update-main-docs
+          git commit -m "$TITLE" -- website/main-docs-version.txt
+          # The lease refuses to drop commits pushed since the checkout.
+          lease=$(git rev-parse --verify --quiet origin/update-main-docs || true)
+          git push --force-with-lease="update-main-docs:$lease" origin update-main-docs
+
+          pulls="repos/$GITHUB_REPOSITORY/pulls"
+          if [ -n "$PR" ]; then
+            gh api -X PATCH "$pulls/$PR" -f title="$TITLE" -f body="$BODY" --silent
+          else
+            PR=$(gh api "$pulls" -f head=update-main-docs -f base="$BASE" -f title="$TITLE" -f body="$BODY" --jq .number)
+          fi
+          echo "pr=$PR" >> "$GITHUB_OUTPUT"
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          gh api "$pulls/$PR/requested_reviewers" -f 'reviewers[]=Anton-4' --silent
 
   # Runs the new nightly, so it gets no write access.
   test:
     needs: update
-    if: needs.update.outputs.operation == 'created' || needs.update.outputs.operation == 'updated'
+    if: needs.update.outputs.head != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
