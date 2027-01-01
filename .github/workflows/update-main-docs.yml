@@ -41,13 +41,26 @@ jobs:
             fi
           fi
 
+      - name: Read pinned Roc version
+        id: roc-version
+        if: steps.fixes.outputs.keep != 'true'
+        run: |
+          roc_version="$(sed -n 's/^[[:space:]]*roc: "\([^"]*\)",$/\1/p' website/build_website.roc)"
+          printf 'roc-version=%s\n' "$roc_version" >> "$GITHUB_OUTPUT"
+
+      - name: Install pinned Roc compiler
+        if: steps.fixes.outputs.keep != 'true'
+        uses: roc-lang/setup-roc@19c9da4f0158ca74c4ac27d8999c17b5c2739cbf
+        with:
+          version: ${{ steps.roc-version.outputs.roc-version }}
+
       - name: Pin the newest nightly
         id: nightly
         if: steps.fixes.outputs.keep != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          tag=$(python3 ci_scripts/update_main_docs.py)
+          tag=$(roc ci_scripts/update_main_docs.roc)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Open or refresh the pull request
@@ -99,7 +112,7 @@ jobs:
         id: test
         run: |
           status=0
-          ci_scripts/test_main_docs.sh > "$RUNNER_TEMP/main-docs.log" 2>&1 || status=$?
+          roc ci_scripts/test_main_docs.roc > "$RUNNER_TEMP/main-docs.log" 2>&1 || status=$?
           cat "$RUNNER_TEMP/main-docs.log"
           delimiter="log-$(uuidgen)"
           {

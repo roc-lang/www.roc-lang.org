@@ -142,10 +142,10 @@ Only `/docs/main/` uses this pin, so the workflow only builds and checks those
 docs, and comments on the PR if that fails. If someone else pushes a fix to the PR
 branch, daily updates pause until the PR is merged or closed.
 
-To run the same check with the site's pinned compiler on `PATH`:
+To run the same check from the repository root, with the site's pinned compiler on `PATH`:
 
 ```sh
-ci_scripts/test_main_docs.sh
+roc ci_scripts/test_main_docs.roc
 ```
 
 ## Generated documentation header
