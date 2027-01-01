@@ -53,6 +53,8 @@ jobs:
         run: python3 -m unittest discover -s ci_scripts -p 'test_search.py'
       - name: Test versioned docs markers and sitemap
         run: python3 -m unittest discover -s ci_scripts -p 'test_docs_versions.py'
+      - name: Test main docs checks
+        run: python3 -m unittest discover -s ci_scripts -p 'test_check_main_docs.py'
 
       - run: roc version
 
@@ -64,6 +66,9 @@ jobs:
           roc build build_website.roc
           roc build static_site_gen.roc
           ./static_site_gen content "$RUNNER_TEMP/roc-website"
+
+      - name: Build and check the main docs
+        run: ci_scripts/test_main_docs.sh
 
       - name: Build and validate pinned examples
         run: |

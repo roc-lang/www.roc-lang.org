@@ -1,0 +1,130 @@
+name: Update main docs nightly
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Nightlies are usually published in the afternoon or evening, UTC.
+    - cron: '43 22 * * *'
+
+concurrency: update-main-docs
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.nightly.outputs.tag }}
+      pr: ${{ steps.pr.outputs.pull-request-number }}
+      head: ${{ steps.pr.outputs.pull-request-head-sha }}
+      operation: ${{ steps.pr.outputs.pull-request-operation }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      # Refreshing the branch would drop commits that someone else pushed to it.
+      - name: Look for fixes on the open pull request
+        id: fixes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list --head update-main-docs --state open --json number --jq length)
+          if [ "$open" != 0 ]; then
+            git fetch origin update-main-docs
+            if git log --format=%ce HEAD..FETCH_HEAD | grep -qvF 'github-actions[bot]@users.noreply.github.com'; then
+              echo "::warning::Not updating: the open pull request has commits from someone else."
+              echo "keep=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Pin the newest nightly
+        id: nightly
+        if: steps.fixes.outputs.keep != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python3 ci_scripts/update_main_docs.py)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Open or refresh the pull request
+        id: pr
+        if: steps.nightly.outputs.tag != ''
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: update-main-docs
+          title: Build the main docs with ${{ steps.nightly.outputs.tag }}
+          commit-message: Build the main docs with ${{ steps.nightly.outputs.tag }}
+          body: |
+            Build `/docs/main/` with
+            [${{ steps.nightly.outputs.tag }}](https://github.com/roc-lang/nightlies/releases/tag/${{ steps.nightly.outputs.tag }}).
+
+            Only the main docs use this pin, so [the update run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            only builds and checks those, and comments here if that fails.
+            Commits you push to this branch are kept: daily updates pause until this is merged or closed.
+          reviewers: Anton-4
+          add-paths: website/main-docs-version.txt
+
+  # Runs the new nightly, so it gets no write access.
+  test:
+    needs: update
+    if: needs.update.outputs.operation == 'created' || needs.update.outputs.operation == 'updated'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      log: ${{ steps.test.outputs.log }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.update.outputs.head }}
+          persist-credentials: false
+
+      - name: Read pinned Roc version
+        id: roc-version
+        run: |
+          roc_version="$(sed -n 's/^[[:space:]]*roc: "\([^"]*\)",$/\1/p' website/build_website.roc)"
+          printf 'roc-version=%s\n' "$roc_version" >> "$GITHUB_OUTPUT"
+
+      - name: Install pinned Roc compiler
+        uses: roc-lang/setup-roc@19c9da4f0158ca74c4ac27d8999c17b5c2739cbf
+        with:
+          version: ${{ steps.roc-version.outputs.roc-version }}
+
+      - name: Build and check the main docs
+        id: test
+        run: |
+          status=0
+          ci_scripts/test_main_docs.sh > "$RUNNER_TEMP/main-docs.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/main-docs.log"
+          delimiter="log-$(uuidgen)"
+          {
+            echo "log<<$delimiter"
+            tail -n 30 "$RUNNER_TEMP/main-docs.log" | cut -c1-500 | tr '~' '-'
+            echo
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+  report:
+    needs: [update, test]
+    if: always() && needs.test.result == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.update.outputs.pr }}
+          TAG: ${{ needs.update.outputs.tag }}
+          LOG: ${{ needs.test.outputs.log }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf 'Building or checking the main docs failed with `%s` ([run](%s)). End of the log:\n\n~~~~\n%s\n~~~~\n' \
+            "$TAG" "$RUN_URL" "$LOG" > comment.md
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md

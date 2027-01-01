@@ -20,14 +20,17 @@ roc build build_website.roc
 ./build_website --roc="$(command -v roc)"
 ```
 
-Omit `--roc` to let the build download the compiler pinned in `build_website.roc`
-and its matching source. Use `--roc-src=/path/to/roc` if a local compiler is not
-inside its source checkout. Additional options are:
+Omit `--roc` to let the build download the compiler pinned in `build_website.roc`.
+`/docs/main/` is built with the [main docs nightly](#main-docs-nightly) instead,
+which the build downloads with its matching source. To use a local compiler for
+those docs, pass `--docs-roc=/path/to/roc`, plus `--roc-src=/path/to/source` if it
+is not inside its source checkout. Additional options are:
 
 ```sh
 ./build_website --cache   # reuse downloaded/generated dependencies
 ./build_website --minify  # production asset minification; requires minify on PATH
 ./build_website --examples-only # fetch, validate, and render examples only
+./build_website --main-docs-only # build only what /docs/main/ needs
 ```
 
 Every build runs the validation actions for the enabled examples in `website/examples.json`.
@@ -97,7 +100,8 @@ The builtin docs are published per version:
   that release doesn't exist, the build generates the docs with the release's
   own compiler and source (about 120 MB of downloads), caching the result in
   `website/.cache/docs/<version>`.
-- `/docs/main/`: generated with the compiler pinned in `build_website.roc`.
+- `/docs/main/`: generated with the nightly in `website/main-docs-version.txt`.
+  Every page names the `roc-lang/roc` commit it was built from.
 - `/docs/alpha3/` and `/docs/alpha4/`: downloaded from those releases.
 
 The website links to `/docs/stable/`. `website/docs_versions.py` gives every
@@ -129,6 +133,20 @@ gh release create "docs-$version" "/tmp/docs-$version.tar.gz" --latest=false \
 
 The archive must contain a single top-level directory holding the docs.
 Drop `--no-mac-metadata` on Linux.
+
+### Main docs nightly
+
+The **Update main docs nightly** workflow runs daily. It pins the newest nightly in
+`website/main-docs-version.txt`, opens or refreshes one PR, and asks for review.
+Only `/docs/main/` uses this pin, so the workflow only builds and checks those
+docs, and comments on the PR if that fails. If someone else pushes a fix to the PR
+branch, daily updates pause until the PR is merged or closed.
+
+To run the same check with the site's pinned compiler on `PATH`:
+
+```sh
+ci_scripts/test_main_docs.sh
+```
 
 ## Generated documentation header
 
@@ -226,13 +244,13 @@ the generator to include curated operators and aliases.
 The website owns this integration; the compiler has no dependency on its content.
 Older compilers without prose search print a notice and retain their API search.
 
-For Roc 0.1.0, the website build applies `website/tools/docs-search-0.1.0.patch`
-to the generated search scripts of `/docs/main/` and of the 0.1.0 stable docs.
+The website build applies `website/tools/docs-search-0.1.0.patch` to the
+generated search scripts of the 0.1.0 stable docs, and of `/docs/main/` as long as
+it applies to them; otherwise it says that it skipped the patch.
 Stable docs are patched in each build's copy, so `website/.cache/docs` and the
 uploaded `docs-<version>` archives stay pristine. The patch normalizes
 documentation text when the search index loads and lets multiple sections render
-in one animation frame. When updating the compiler pin, check whether its docs
-generator includes both changes.
+in one animation frame.
 
 To refresh the index after generating the example pages:
 

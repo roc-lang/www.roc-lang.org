@@ -9,7 +9,8 @@ at /docs/<version>/. Every release and main docs page with a counterpart in
 whatever version they found. Pre-release pages (e.g. alpha4) are marked noindex
 instead, because search engines may ignore a canonical link between pages that
 differ this much. Pages not for the latest stable release get a banner linking to
-it. Also writes BUILD_DIR/sitemap.xml, which lists /docs/stable/ as the only docs.
+it; on main docs it also names the Roc commit in docs/main/roc-commit.txt. Also
+writes BUILD_DIR/sitemap.xml, which lists /docs/stable/ as the only docs.
 
 Safe to run again on the same build: earlier insertions are replaced.
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 
 SITE = "https://www.roc-lang.org"
 RELEASE = re.compile(r"v?[0-9]+\.[0-9]+\.[0-9]+")
+COMMIT = re.compile(r"[0-9a-f]{7,40}")
 START, END = "<!--docs-version-->", "<!--/docs-version-->"
 INSERTED = re.compile(re.escape(START) + ".*?" + re.escape(END), re.S)
 NOTE = re.compile(r'(<p class="docs-version-note"[^>]*>).*?(</p>)', re.S)
@@ -47,9 +49,20 @@ def pages(root):
         yield ("" if relative == "." else relative + "/"), page
 
 
-def banner(version, page_kind, latest, target):
+def main_commit(docs_dir):
+    """The roc-lang/roc commit the main docs were generated from, if recorded."""
+    path = docs_dir / "main" / "roc-commit.txt"
+    commit = path.read_text(encoding="utf-8").strip() if path.is_file() else ""
+    return commit if COMMIT.fullmatch(commit) else None
+
+
+def banner(version, page_kind, latest, target, commit):
     if page_kind == "main":
-        viewing = "Roc’s main branch, which nightly builds are made from"
+        at = ""
+        if commit:
+            at = (f' (commit <a href="https://github.com/roc-lang/roc/commit/{commit}">'
+                  f"<code>{commit}</code></a>)")
+        viewing = f"Roc’s main branch{at}, which nightly builds are made from"
     elif page_kind == "release":
         viewing = f"Roc {escape(version)}, an older release"
     else:
@@ -73,7 +86,7 @@ def insert_banner(html, block):
     return html[:at] + block + html[at:]
 
 
-def mark_page(html, version, page_kind, latest, counterpart):
+def mark_page(html, version, page_kind, latest, counterpart, commit):
     html = INSERTED.sub("", html)
     if page_kind == "prerelease":
         head = '<meta name="robots" content="noindex">'
@@ -86,7 +99,7 @@ def mark_page(html, version, page_kind, latest, counterpart):
 
     if page_kind != "stable":
         target = counterpart or "/docs/stable/"
-        html = insert_banner(html, START + banner(version, page_kind, latest, target) + END)
+        html = insert_banner(html, START + banner(version, page_kind, latest, target, commit) + END)
 
     if page_kind == "stable":
         note = (f"These docs are for Roc {escape(latest)}, the latest stable release. "
@@ -103,12 +116,13 @@ def mark_docs(docs_dir, latest):
     stable = docs_dir / "stable"
     if not stable.is_dir():
         raise SystemExit(f"{stable} is missing")
+    commit = main_commit(docs_dir)
     for root in sorted(p for p in docs_dir.iterdir() if p.is_dir()):
         page_kind = kind(root.name, latest)
         for relative, page in pages(root):
             counterpart = f"/docs/stable/{relative}" if (stable / relative / "index.html").is_file() else None
             html = page.read_text(encoding="utf-8")
-            updated = mark_page(html, root.name, page_kind, latest, counterpart)
+            updated = mark_page(html, root.name, page_kind, latest, counterpart, commit)
             if updated != html:
                 page.write_text(updated, encoding="utf-8")
 
