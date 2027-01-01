@@ -83,6 +83,13 @@ class DocsVersionsTests(unittest.TestCase):
         self.assertIn("Roc alpha4, an old pre-release", old)
         self.assertIn('<p class="docs-version-note"></p>', self.read("docs/main/index.html"))
 
+    def test_main_banner_names_the_commit(self):
+        self.write("docs/main/roc-commit.txt", "abc1234\n")
+        self.run_script()
+        self.assertIn('main branch (commit <a href="https://github.com/roc-lang/roc/commit/abc1234">'
+                      "<code>abc1234</code></a>), which nightly", self.read("docs/main/List/index.html"))
+        self.assertNotIn("abc1234", self.read("docs/0.1.0/List/index.html"))
+
     def test_titles_name_roc_and_version(self):
         self.run_script()
         self.assertIn("<title>List | Roc Docs</title>", self.read("docs/stable/List/index.html"))

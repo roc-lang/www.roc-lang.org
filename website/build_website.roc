@@ -15,7 +15,11 @@ import "./build_website.roc" as script : Str
 # Run from website/ with `roc build_website.roc`.
 # The compiler is pinned by the `roc:` field in the app header above, which
 # is read back out of `script` at runtime. Pass --roc=/path/to/roc to use a
-# local build and --roc-src=/path/to/roc/source when it cannot be derived.
+# local build.
+#
+# /docs/main/ is built with the nightly in main-docs-version.txt instead. Pass
+# --docs-roc=/path/to/roc to use a local build for it, and
+# --roc-src=/path/to/roc/source when its source cannot be derived.
 
 cache_marker_path = ".cache/site.millis"
 
@@ -26,6 +30,9 @@ latest_stable_tag = "alpha4-rolling"
 # Stable releases whose docs are published at /docs/<version>/; the last one is
 # also published at /docs/stable/, the canonical URL of every docs version.
 stable_releases_path = "stable-releases.txt"
+
+# The nightly whose builtin docs and language reference are published at /docs/main/.
+main_docs_version_path = "main-docs-version.txt"
 
 binaryen_version = "version_130"
 
@@ -57,7 +64,9 @@ main! = |raw_args| {
 	use_cache = args.any(|arg| arg == "--cache")
 	use_minify = args.any(|arg| arg == "--minify")
 	examples_only = args.any(|arg| arg == "--examples-only")
+	main_docs_only = args.any(|arg| arg == "--main-docs-only")
 	compiler = resolve_compiler!(args)?
+	docs_compiler = resolve_docs_compiler!(args)?
 
 	cwd = Env.cwd!()?.display()
 	if !cwd.ends_with("/website") {
@@ -66,11 +75,13 @@ main! = |raw_args| {
 
 	if examples_only {
 		build_examples_only!(compiler)?
+	} else if main_docs_only {
+		build_main_docs_only!(compiler, docs_compiler)?
 	} else if use_cache {
 		path(".cache").create_all!() ?? {}
-		build_with_cache!(compiler)?
+		build_with_cache!(compiler, docs_compiler)?
 	} else {
-		full_clean_build!(compiler)?
+		full_clean_build!(compiler, docs_compiler)?
 	}
 
 	if use_minify {
@@ -90,8 +101,33 @@ build_examples_only! = |compiler| {
 	generate_site!(compiler.bin)
 }
 
-full_clean_build! : CompilerInfo => Try({}, _)
-full_clean_build! = |compiler| {
+# Builds only what /docs/main/ needs, to test a new docs nightly.
+build_main_docs_only! : CompilerInfo, CompilerInfo => Try({}, _)
+build_main_docs_only! = |compiler, docs_compiler| {
+	path(".cache").create_all!()?
+	path("build").delete_all!() ?? {}
+	run!("cp", ["-r", "public", "build"])?
+	if compiler.managed {
+		ensure_pinned_compiler_downloaded!(compiler)?
+	} else {}
+	# The docs header is copied from the generated community page.
+	run!(compiler.bin, ["build", "static_site_gen.roc"])?
+	run!("./static_site_gen", ["content", "build"])?
+
+	# Version markers link main docs pages to their stable counterparts.
+	latest = read_stable_releases!()?.last()?
+	path("build/docs").create_all!()?
+	copy_stable_docs!([latest])?
+	run!("cp", ["-R", "build/docs/${latest}", "build/docs/stable"])?
+
+	generate_builtins_docs!(docs_compiler)?
+	patch_builtins_html!("build/docs/main", "main")?
+	run!("python3", ["search.py", "build/faq.html", "build/docs/main/search-index.html"])?
+	run!("python3", ["docs_versions.py", "build", latest])
+}
+
+full_clean_build! : CompilerInfo, CompilerInfo => Try({}, _)
+full_clean_build! = |compiler, docs_compiler| {
 	path("build").delete_all!() ?? {}
 	path("content/examples").delete_all!() ?? {}
 	path("examples-main").delete_all!() ?? {}
@@ -101,7 +137,7 @@ full_clean_build! = |compiler| {
 	ensure_examples_present!(compiler)?
 	ensure_fonts_present!()?
 	ensure_repl_present!()?
-	ensure_builtins_present!(compiler)?
+	ensure_builtins_present!(docs_compiler)?
 	generate_site!(compiler.bin)?
 	finish_docs!()?
 	path(".cache").create_all!() ?? {}
@@ -110,12 +146,12 @@ full_clean_build! = |compiler| {
 	Ok({})
 }
 
-build_with_cache! : CompilerInfo => Try({}, _)
-build_with_cache! = |compiler| {
+build_with_cache! : CompilerInfo, CompilerInfo => Try({}, _)
+build_with_cache! = |compiler, docs_compiler| {
 	path("build").create_all!() ?? {}
 
 	last_build_millis = read_cache_millis!(cache_marker_path) ?? 0
-	latest_docs_build_millis = max_mtime_in_dirs_millis!(["build_website.roc", docs_search_patch]) ?? 0
+	latest_docs_build_millis = max_mtime_in_dirs_millis!(["build_website.roc", docs_search_patch, main_docs_version_path]) ?? 0
 	docs_build_changed = latest_docs_build_millis > last_build_millis
 
 	if docs_build_changed {
@@ -125,7 +161,7 @@ build_with_cache! = |compiler| {
 	ensure_examples_present!(compiler)?
 	ensure_fonts_present!()?
 	ensure_repl_present!()?
-	ensure_builtins_present!(compiler)?
+	ensure_builtins_present!(docs_compiler)?
 
 	latest_content_millis = max_mtime_in_dirs_millis!(["content"]) ?? 0
 	latest_public_millis = max_mtime_in_dirs_millis!(["public"]) ?? 0
@@ -190,13 +226,17 @@ index_website_search! = |index_path| {
 }
 
 read_stable_releases! : () => Try(List(Str), _)
-read_stable_releases! = || {
-	lines = path(stable_releases_path).read_utf8!()?.split_on("\n").map(|line| line.trim())
-	releases = lines.keep_if(|line| !line.is_empty() and !line.starts_with("#"))
-	if releases.is_empty() {
-		Err(NoStableReleases(stable_releases_path))
+read_stable_releases! = || read_version_file!(stable_releases_path)
+
+# One version per line; blank lines and # comments are ignored.
+read_version_file! : Str => Try(List(Str), _)
+read_version_file! = |file_path| {
+	lines = path(file_path).read_utf8!()?.split_on("\n").map(|line| line.trim())
+	versions = lines.keep_if(|line| !line.is_empty() and !line.starts_with("#"))
+	if versions.is_empty() {
+		Err(NoVersions(file_path))
 	} else {
-		Ok(releases)
+		Ok(versions)
 	}
 }
 
@@ -330,7 +370,7 @@ ensure_repl_present! = || {
 }
 
 ensure_builtins_present! : CompilerInfo => Try({}, _)
-ensure_builtins_present! = |compiler| {
+ensure_builtins_present! = |docs_compiler| {
 	path("build/docs").create_all!() ?? {}
 	ensure_release_docs!("alpha3", "alpha3-rolling")?
 	ensure_release_docs!("alpha4", "alpha4-rolling")?
@@ -343,7 +383,7 @@ ensure_builtins_present! = |compiler| {
 	if path("build/docs/main").is_dir!()? {
 		Ok({})
 	} else {
-		generate_builtins_docs!(compiler)
+		generate_builtins_docs!(docs_compiler)
 	}
 }
 
@@ -373,7 +413,7 @@ copy_stable_docs! = |releases|
 			path("build/docs/${version}").delete_all!() ?? {}
 			run!("cp", ["-R", ".cache/docs/${version}", "build/docs/${version}"])?
 			if version == "0.1.0" {
-				patch_docs_search!("build/docs/${version}")?
+				patch_docs_search!("build/docs/${version}", [])?
 			} else {}
 			copy_stable_docs!(rest)
 		}
@@ -461,32 +501,40 @@ resolve_compiler! = |args| {
 	version = extract_roc_version(script)?
 
 	match get_flag_value(args, "--roc=") {
+		Ok(bin) => Ok({ bin, src_dir: ".cache/${version}/source", managed: Bool.False, version })
+		Err(_) => Ok(pinned_compiler(version))
+	}
+}
+
+resolve_docs_compiler! : List(Str) => Try(CompilerInfo, _)
+resolve_docs_compiler! = |args| {
+	version = read_version_file!(main_docs_version_path)?.last()?
+
+	match get_flag_value(args, "--docs-roc=") {
 		Ok(bin) => {
-			resolved_source =
-				match get_flag_value(args, "--roc-src=") {
-					Ok(explicit_dir) => Ok({ dir: explicit_dir, managed: Bool.False })
-					Err(_) =>
-						match bin.split_first("/zig-out/bin/roc") {
-							Ok({ before, after: _ }) => Ok({ dir: before, managed: Bool.False })
-							Err(_) => {
-								Ok({ dir: ".cache/${version}/source", managed: Bool.True })
-							}
-						}
-				}
-
-			resolved = resolved_source?
-			Ok({ bin, src_dir: resolved.dir, managed: resolved.managed, version })
+			match get_flag_value(args, "--roc-src=") {
+				Ok(src_dir) => Ok({ bin, src_dir, managed: Bool.False, version })
+				Err(_) =>
+					match bin.split_first("/zig-out/bin/roc") {
+						Ok({ before, after: _ }) => Ok({ bin, src_dir: before, managed: Bool.False, version })
+						Err(_) => Err(PassRocSrcFor(bin))
+					}
+			}
 		}
 
-		Err(_) => {
-			compiler_dir = ".cache/${version}"
-			Ok({
-				bin: "${compiler_dir}/roc",
-				src_dir: "${compiler_dir}/source",
-				managed: Bool.True,
-				version,
-			})
-		}
+		Err(_) => Ok(pinned_compiler(version))
+	}
+}
+
+# A release or nightly that the build downloads itself.
+pinned_compiler : Str -> CompilerInfo
+pinned_compiler = |version| {
+	compiler_dir = ".cache/${version}"
+	{
+		bin: "${compiler_dir}/roc",
+		src_dir: "${compiler_dir}/source",
+		managed: Bool.True,
+		version,
 	}
 }
 
@@ -550,10 +598,13 @@ generate_builtins_docs! = |compiler| {
 	output_dir = "build/docs/main.pending"
 	path(output_dir).delete_all!() ?? {}
 	run_builtins_docs!(compiler.bin, compiler.src_dir, output_dir, search_args)?
-	version = Cmd.capture!(OsStr.from_str(compiler.bin), [OsStr.from_str("version")])?.trim()
-	if version == "Roc compiler version 0.1.0" {
-		patch_docs_search!(output_dir)?
-	} else {}
+	# A newer compiler may have changed, or may already include, the patched scripts.
+	match patch_docs_search!(output_dir, ["--dry-run"]) {
+		Ok({}) => patch_docs_search!(output_dir, [])?
+		Err(_) => Stdout.line!("Skipping ${docs_search_patch}: it does not apply to these docs.")?
+	}
+	# docs_versions.py shows this commit on every main docs page.
+	path("${output_dir}/roc-commit.txt").write_utf8!(compiler_commit_sha!(compiler.bin)?)?
 	path(output_dir).rename!(path("build/docs/main"))
 }
 
@@ -578,10 +629,10 @@ run_builtins_docs! = |roc_bin, src_dir, output_dir, search_args| {
 }
 
 # Speeds up the search of docs generated by Roc 0.1.0. Must run on a pristine copy.
-patch_docs_search! : Str => Try({}, _)
-patch_docs_search! = |docs_dir| {
+patch_docs_search! : Str, List(Str) => Try({}, _)
+patch_docs_search! = |docs_dir, extra_args| {
 	patch_file = Env.cwd!()?.join(docs_search_patch).display()
-	run!("patch", ["-f", "-F", "0", "-p1", "-d", docs_dir, "-i", patch_file])
+	run!("patch", ["-f", "-F", "0", "-p1", "-d", docs_dir, "-i", patch_file].concat(extra_args))
 }
 
 ensure_pinned_compiler_downloaded! : CompilerInfo => Try({}, _)
