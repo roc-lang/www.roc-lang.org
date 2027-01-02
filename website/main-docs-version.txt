@@ -1,2 +1,2 @@
 # The Roc nightly used to build /docs/main/. Updated daily by update-main-docs.yml.
-nightly-2026-12-31-c54e76d
+nightly-2027-01-01-bbe0bc8
